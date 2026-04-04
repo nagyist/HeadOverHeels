@@ -5,358 +5,452 @@
 #include "FlickeringColor.hpp"
 #include "GameManager.hpp"
 #include "GameMap.hpp"
-#include "Room.hpp"
 #include "ConnectedRooms.hpp"
 #include "Mediator.hpp"
 #include "DescriptionOfItem.hpp"
+#include "UnlikelyToHappenException.hpp"
+
+#include <sstream>
 
 #ifdef DEBUG
 #  define DEBUG_MINIATURES      1
+#  define WRITE_MINIATURES      0
+#endif
+
+#if defined( WRITE_MINIATURES ) && WRITE_MINIATURES
+#  include "ospaths.hpp"
 #endif
 
 
-Miniature::Miniature( const Room& roomForMiniature, int leftX, int topY, unsigned int sizeOfTileForMiniature )
-        : room( roomForMiniature )
-        , sizeOfTile( sizeOfTileForMiniature )
-        , offset( std::pair< int, int >( leftX, topY ) )
+Miniature::Miniature( const Room & roomForMiniature, unsigned short sizeOfSquare, bool withRoomInfo )
+        : theImage( nilPointer )
+        , room( roomForMiniature )
+        , squareSize( Miniature::the_default_square_size )
+        , withTextAboutRoom( withRoomInfo )
+        , textAboutRoomIsWritten( false )
+        , isThereRoomAbove( false )
+        , isThereRoomBelow( false )
+        , northDoorEasternCorner( Miniature::corner_not_set, Miniature::corner_not_set )
+        , eastDoorNorthernCorner( Miniature::corner_not_set, Miniature::corner_not_set )
+        , southDoorEasternCorner( Miniature::corner_not_set, Miniature::corner_not_set )
+        , westDoorNorthernCorner( Miniature::corner_not_set, Miniature::corner_not_set )
 {
-        if ( sizeOfTile < 2 ) sizeOfTile = 2 ;
+        setSquareSize( sizeOfSquare );
+
+        const ConnectedRooms * connections = this->room.getConnections() ;
+        if ( connections != nilPointer ) {
+                if ( ! connections->getConnectedRoomAt( "above" ).empty() )
+                        this->isThereRoomAbove = true ;
+                if ( ! connections->getConnectedRoomAt( "below" ).empty() )
+                        this->isThereRoomBelow = true ;
+        }
+
+        setDrawingOffset( 0, 0 );
 
 # if defined( DEBUG_MINIATURES ) && DEBUG_MINIATURES
-        std::cout << "constructed Miniature( room \"" << roomForMiniature.getNameOfRoomDescriptionFile() << "\", "
-                        << "leftX=" << leftX << ", topY=" << topY
-                        << ", sizeOfTile=" << sizeOfTileForMiniature << " )"
-                        << std::endl ;
+        std::cout << "constructed Miniature( room \"" << roomForMiniature.getNameOfRoomDescriptionFile() << "\""
+                        << ", sizeOfSquare=" << sizeOfSquare
+                        << ", withRoomInfo=" << ( withRoomInfo ? "true" : "false" )
+                        << " )" << std::endl ;
 # endif
 }
 
-void Miniature::draw ()
+/* protected */
+std::pair < unsigned int, unsigned int > Miniature::calculateSize () const
 {
-        const ConnectedRooms * connections = room.getConnections() ;
-        assert( connections != nilPointer );
+        const unsigned int cellsX = this->room.getCellsAlongX ();
+        const unsigned int cellsY = this->room.getCellsAlongY ();
 
-        std::string roomAbove = connections->getConnectedRoomAt( "above" );
-        std::string roomBelow = connections->getConnectedRoomAt( "below" );
-        std::string roomToTeleport = connections->getConnectedRoomAt( "via teleport" );
-        std::string roomToTeleportToo = connections->getConnectedRoomAt( "via second teleport" );
+        unsigned int height = ( cellsX + cellsY ) * getSquareSize() ;
+        unsigned int width = height << 1 ;
 
-        const unsigned int tilesX = room.getTilesOnX ();
-        const unsigned int tilesY = room.getTilesOnY ();
+        if ( this->isThereRoomAbove ) height += ( getSquareSize() << 2 );
+        if ( this->isThereRoomBelow ) height += ( getSquareSize() << 2 );
 
-        const int deltaX = offset.first ;
-        const int deltaY = offset.second + ( roomAbove.empty() ? 4 : ( 3 * sizeOfTile ) );
+        if ( this->withTextAboutRoom ) {
+                width += Miniature::room_info_shift_x ;
+                height += Miniature::room_info_shift_y ;
 
-        const int originX = deltaX + ( tilesY * ( sizeOfTile << 1 ) );
-        const int originY = deltaY + ( sizeOfTile << 1 );
+                const std::string & roomFile = this->room.getNameOfRoomDescriptionFile() ;
+                std::string whichRoom = util::stringEndsWith( roomFile, ".xml" ) ? roomFile.substr( 0, roomFile.length() - 4 ) : roomFile ;
+                unsigned int roomFileStringWidth = whichRoom.length() * /* width of a single letter */ 8 ;
 
-        unsigned int firstTileX = 0;
-        unsigned int firstTileY = 0;
-        unsigned int lastTileX = tilesX - 1;
-        unsigned int lastTileY = tilesY - 1;
+                if ( roomFileStringWidth > width ) width = roomFileStringWidth ;
+        }
 
-        Door* eastDoor = room.getDoorOn( "east" );
-        Door* southDoor = room.getDoorOn( "south" );
-        Door* northDoor = room.getDoorOn( "north" );
-        Door* westDoor = room.getDoorOn( "west" );
+        return std::pair< unsigned int, unsigned int >( width, height ) ;
+}
 
-        Door* eastnorthDoor = room.getDoorOn( "eastnorth" );
-        Door* eastsouthDoor = room.getDoorOn( "eastsouth" );
-        Door* southeastDoor = room.getDoorOn( "southeast" );
-        Door* southwestDoor = room.getDoorOn( "southwest" );
-        Door* northeastDoor = room.getDoorOn( "northeast" );
-        Door* northwestDoor = room.getDoorOn( "northwest" );
-        Door* westnorthDoor = room.getDoorOn( "westnorth" );
-        Door* westsouthDoor = room.getDoorOn( "westsouth" );
+/* protected */
+void Miniature::createImage ()
+{
+        if ( this->theImage == nilPointer ) {
+                std::pair < unsigned int, unsigned int > dimensions = calculateSize() ;
+                this->theImage = new NamedPicture( dimensions.first, dimensions.second );
 
-        if ( northDoor != nilPointer || northeastDoor != nilPointer || northwestDoor != nilPointer )
-                firstTileX++ ;
+                std::ostringstream theNameOfMiniature ;
+                theNameOfMiniature << "Miniature of room " << this->room.getNameOfRoomDescriptionFile() << " with " << getSquareSize() << "-pixel squares" ;
+                this->theImage->setName( theNameOfMiniature.str () );
 
-        if ( eastDoor != nilPointer || eastnorthDoor != nilPointer || eastsouthDoor != nilPointer )
-                firstTileY++ ;
+        # if defined( DEBUG_MINIATURES ) && DEBUG_MINIATURES
+                std::cout << "\"" << this->theImage->getName() << "\""
+                                << " has a size of " << this->theImage->getWidth() << " x " << this->theImage->getHeight()
+                                << std::endl ;
+        # endif
+        }
+}
 
-        if ( southDoor != nilPointer || southeastDoor != nilPointer || southwestDoor != nilPointer )
-                lastTileX --;
+/* protected */
+void Miniature::composeImage ()
+{
+        if ( this->theImage == nilPointer ) createImage() ;
 
-        if ( westDoor != nilPointer || westnorthDoor != nilPointer || westsouthDoor != nilPointer )
-                lastTileY --;
+        const unsigned int cellsX = this->room.getCellsAlongX() ;
+        const unsigned int cellsY = this->room.getCellsAlongY() ;
 
-        bool narrowRoomAlongX = ( lastTileY == firstTileY + 1 ) ;
-        bool narrowRoomAlongY = ( lastTileX == firstTileX + 1 ) ;
+        unsigned int firstCellX = 0 ;
+        unsigned int firstCellY = 0 ;
+        unsigned int lastCellX = cellsX - 1 ;
+        unsigned int lastCellY = cellsY - 1 ;
 
-        const allegro::Pict& where = allegro::Pict::getWhereToDraw() ;
+        std::map< std::string, Door* > doors ;
 
-        const Color& roomColor = Color::byName( room.getColor () );
+        static std::string sides [] = { "south", "west", "north", "east" };
+        for ( unsigned int s = 0 ; s < 4 ; ++ s ) {
+                const std::string & side = sides[ s ] ;
+                doors[ side ] = getRoom().getDoorOn( side );
+        }
+
+        static std::string bigroomsides [] = { "northeast", "northwest", "eastnorth", "eastsouth",
+                                                        "southeast", "southwest", "westnorth", "westsouth" };
+        for ( unsigned int s = 0 ; s < 8 ; ++ s ) {
+                const std::string & side = bigroomsides[ s ] ;
+                doors[ side ] = getRoom().getDoorOn( side );
+        }
+
+        if ( doors[ "north" ] != nilPointer || doors[ "northeast" ] != nilPointer || doors[ "northwest" ] != nilPointer )
+                firstCellX ++ ;
+
+        if ( doors[ "east" ] != nilPointer || doors[ "eastnorth" ] != nilPointer || doors[ "eastsouth" ] != nilPointer )
+                firstCellY ++ ;
+
+        if ( doors[ "south" ] != nilPointer || doors[ "southeast" ] != nilPointer || doors[ "southwest" ] != nilPointer )
+                -- lastCellX ;
+
+        if ( doors[ "west" ] != nilPointer || doors[ "westnorth" ] != nilPointer || doors[ "westsouth" ] != nilPointer )
+                -- lastCellY ;
+
+        bool narrowRoomAlongX = ( lastCellY == firstCellY + 1 ) ;
+        bool narrowRoomAlongY = ( lastCellX == firstCellX + 1 ) ;
+
+        const Color & roomColor = Color::byName( room.getColor () );
+
+        const allegro::Pict & toDrawHere = this->theImage->getAllegroPict ();
 
         // draw doors
 
-        if ( eastDoor != nilPointer && ! narrowRoomAlongY )
+        if ( doors[ "east" ] != nilPointer && ! narrowRoomAlongY )
         {
-                unsigned int eastDoorXmid = eastDoor->getCellX() + 1 ;
-                drawEastDoorOnMiniature( where,
-                        originX, originY,
-                        eastDoorXmid, eastDoor->getCellY(),
+                unsigned int eastDoorXmid = doors[ "east" ]->getCellX() + 1 ;
+                drawEastDoorOnMiniature( toDrawHere,
+                        eastDoorXmid, doors[ "east" ]->getCellY(),
                         roomColor.multiply( Color::whiteColor() ) );
         }
-        if ( eastnorthDoor != nilPointer )
+        if ( doors[ "eastnorth" ] != nilPointer )
         {
-                unsigned int eastnorthDoorXmid = eastnorthDoor->getCellX() + 1 ;
-                drawEastDoorOnMiniature( where,
-                        originX, originY,
-                        eastnorthDoorXmid, eastnorthDoor->getCellY(),
+                unsigned int eastnorthDoorXmid = doors[ "eastnorth" ]->getCellX() + 1 ;
+                drawEastDoorOnMiniature( toDrawHere,
+                        eastnorthDoorXmid, doors[ "eastnorth" ]->getCellY(),
                         roomColor.multiply( Color::whiteColor() ) );
         }
-        if ( eastsouthDoor != nilPointer )
+        if ( doors[ "eastsouth" ] != nilPointer )
         {
-                unsigned int eastsouthDoorXmid = eastsouthDoor->getCellX() + 1 ;
-                drawEastDoorOnMiniature( where,
-                        originX, originY,
-                        eastsouthDoorXmid, eastsouthDoor->getCellY(),
+                unsigned int eastsouthDoorXmid = doors[ "eastsouth" ]->getCellX() + 1 ;
+                drawEastDoorOnMiniature( toDrawHere,
+                        eastsouthDoorXmid, doors[ "eastsouth" ]->getCellY(),
                         roomColor.multiply( Color::whiteColor() ) );
         }
 
-        if ( northDoor != nilPointer && ! narrowRoomAlongX )
+        if ( doors[ "north" ] != nilPointer && ! narrowRoomAlongX )
         {
-                unsigned int northDoorYmid = northDoor->getCellY() + 1 ;
-                drawNorthDoorOnMiniature( where,
-                        originX, originY,
-                        northDoor->getCellX(), northDoorYmid,
+                unsigned int northDoorYmid = doors[ "north" ]->getCellY() + 1 ;
+                drawNorthDoorOnMiniature( toDrawHere,
+                        doors[ "north" ]->getCellX(), northDoorYmid,
                         roomColor.multiply( Color::whiteColor() ) );
         }
-        if ( northeastDoor != nilPointer )
+        if ( doors[ "northeast" ] != nilPointer )
         {
-                unsigned int northeastDoorYmid = northeastDoor->getCellY() + 1 ;
-                drawNorthDoorOnMiniature( where,
-                        originX, originY,
-                        northeastDoor->getCellX(), northeastDoorYmid,
+                unsigned int northeastDoorYmid = doors[ "northeast" ]->getCellY() + 1 ;
+                drawNorthDoorOnMiniature( toDrawHere,
+                        doors[ "northeast" ]->getCellX(), northeastDoorYmid,
                         roomColor.multiply( Color::whiteColor() ) );
         }
-        if ( northwestDoor != nilPointer )
+        if ( doors[ "northwest" ] != nilPointer )
         {
-                unsigned int northwestDoorYmid = northwestDoor->getCellY() + 1 ;
-                drawNorthDoorOnMiniature( where,
-                        originX, originY,
-                        northwestDoor->getCellX(), northwestDoorYmid,
+                unsigned int northwestDoorYmid = doors[ "northwest" ]->getCellY() + 1 ;
+                drawNorthDoorOnMiniature( toDrawHere,
+                        doors[ "northwest" ]->getCellX(), northwestDoorYmid,
                         roomColor.multiply( Color::whiteColor() ) );
         }
 
-        if ( westDoor != nilPointer && ! narrowRoomAlongY )
+        if ( doors[ "west" ] != nilPointer && ! narrowRoomAlongY )
         {
-                unsigned int westDoorXmid = westDoor->getCellX() + 1 ;
-                drawWestDoorOnMiniature( where,
-                        originX, originY,
-                        westDoorXmid, westDoor->getCellY(),
+                unsigned int westDoorXmid = doors[ "west" ]->getCellX() + 1 ;
+                drawWestDoorOnMiniature( toDrawHere,
+                        westDoorXmid, doors[ "west" ]->getCellY(),
                         roomColor.multiply( Color::whiteColor() ) );
         }
-        if ( westnorthDoor != nilPointer )
+        if ( doors[ "westnorth" ] != nilPointer )
         {
-                unsigned int westnorthDoorXmid = westnorthDoor->getCellX() + 1 ;
-                drawWestDoorOnMiniature( where,
-                        originX, originY,
-                        westnorthDoorXmid, westnorthDoor->getCellY(),
+                unsigned int westnorthDoorXmid = doors[ "westnorth" ]->getCellX() + 1 ;
+                drawWestDoorOnMiniature( toDrawHere,
+                        westnorthDoorXmid, doors[ "westnorth" ]->getCellY(),
                         roomColor.multiply( Color::whiteColor() ) );
         }
-        if ( westsouthDoor != nilPointer )
+        if ( doors[ "westsouth" ] != nilPointer )
         {
-                unsigned int westsouthDoorXmid = westsouthDoor->getCellX() + 1 ;
-                drawWestDoorOnMiniature( where,
-                        originX, originY,
-                        westsouthDoorXmid, westsouthDoor->getCellY(),
+                unsigned int westsouthDoorXmid = doors[ "westsouth" ]->getCellX() + 1 ;
+                drawWestDoorOnMiniature( toDrawHere,
+                        westsouthDoorXmid, doors[ "westsouth" ]->getCellY(),
                         roomColor.multiply( Color::whiteColor() ) );
         }
 
-        if ( southDoor != nilPointer && ! narrowRoomAlongX )
+        if ( doors[ "south" ] != nilPointer && ! narrowRoomAlongX )
         {
-                unsigned int southDoorYmid = southDoor->getCellY() + 1 ;
-                drawSouthDoorOnMiniature( where,
-                        originX, originY,
-                        southDoor->getCellX(), southDoorYmid,
+                unsigned int southDoorYmid = doors[ "south" ]->getCellY() + 1 ;
+                drawSouthDoorOnMiniature( toDrawHere,
+                        doors[ "south" ]->getCellX(), southDoorYmid,
                         roomColor.multiply( Color::whiteColor() ) );
         }
-        if ( southeastDoor != nilPointer )
+        if ( doors[ "southeast" ] != nilPointer )
         {
-                unsigned int southeastDoorYmid = southeastDoor->getCellY() + 1 ;
-                drawSouthDoorOnMiniature( where,
-                        originX, originY,
-                        southeastDoor->getCellX(), southeastDoorYmid,
+                unsigned int southeastDoorYmid = doors[ "southeast" ]->getCellY() + 1 ;
+                drawSouthDoorOnMiniature( toDrawHere,
+                        doors[ "southeast" ]->getCellX(), southeastDoorYmid,
                         roomColor.multiply( Color::whiteColor() ) );
         }
-        if ( southwestDoor != nilPointer )
+        if ( doors[ "southwest" ] != nilPointer )
         {
-                unsigned int southwestDoorYmid = southwestDoor->getCellY() + 1 ;
-                drawSouthDoorOnMiniature( where,
-                        originX, originY,
-                        southwestDoor->getCellX(), southwestDoorYmid,
+                unsigned int southwestDoorYmid = doors[ "southwest" ]->getCellY() + 1 ;
+                drawSouthDoorOnMiniature( toDrawHere,
+                        doors[ "southwest" ]->getCellX(), southwestDoorYmid,
                         roomColor.multiply( Color::whiteColor() ) );
         }
 
-        // draw boundaries of room
+        // draw the boundaries of room
 
-        drawIsoSquare( where, originX, originY, tilesX, tilesY, roomColor.multiply( Color::byName( "gray" ) ) );
+        drawBigIsoRectangle( toDrawHere, cellsX, cellsY, roomColor.multiply( Color::byName( "gray" ) ) );
 
         // draw walls
 
-        int minXne = firstTileX ;
-        int minYne = firstTileY ;
-        int maxXsw = lastTileX ;
-        int maxYsw = lastTileY ;
+        int minXne = firstCellX ;
+        int minYne = firstCellY ;
+        int maxXsw = lastCellX ;
+        int maxYsw = lastCellY ;
 
-        ////room.getMediator()->lockGridItemsMutex ();
+        const std::vector< std::vector< GridItemPtr > > & gridItemsInRoom = room.getGridItems() ;
 
-        const std::vector< std::vector< GridItemPtr > > & gridItemsInRoom = room.getGridItems();
-
-        for ( unsigned int column = 0; column < gridItemsInRoom.size(); column ++ )
-        {
+        for ( unsigned int column = 0; column < gridItemsInRoom.size(); column ++ ) {
                 for ( std::vector< GridItemPtr >::const_iterator gi = gridItemsInRoom[ column ].begin (); gi != gridItemsInRoom[ column ].end (); ++ gi )
                 {
                         const GridItem & item = *( *gi ) ;
 
                         std::string kind = item.getKind ();
-                        int tileX = item.getCellX();
-                        int tileY = item.getCellY();
+                        int cx = item.getCellX() ;
+                        int cy = item.getCellY() ;
 
                         if ( kind == "invisible-wall-x" )
                         {
-                                int newPos = tileY - 1 ;
+                                int newPos = cy - 1 ;
                                 if ( newPos < maxYsw ) maxYsw = newPos ;
                         }
                         else if ( kind.find( "wall-x" ) != std::string::npos )
                         {
-                                int newPos = tileY + 1 ;
+                                int newPos = cy + 1 ;
                                 if ( newPos > minYne ) minYne = newPos ;
                         }
 
                         if ( kind == "invisible-wall-y" )
                         {
-                                int newPos = tileX - 1 ;
+                                int newPos = cx - 1 ;
                                 if ( newPos < maxXsw ) maxXsw = newPos ;
                         }
                         else if ( kind.find( "wall-y" ) != std::string::npos )
                         {
-                                int newPos = tileX + 1 ;
+                                int newPos = cx + 1 ;
                                 if ( newPos > minXne ) minXne = newPos ;
                         }
                 }
         }
 
-        ////room.getMediator()->unlockGridItemsMutex ();
+        const std::pair< int, int > & origin = getOriginOfRoom() ;
 
-        for ( unsigned int unsignedTileX = firstTileX ; unsignedTileX <= lastTileX ; unsignedTileX ++ )
+        for ( unsigned int cx_unsigned = firstCellX ; cx_unsigned <= lastCellX ; ++ cx_unsigned )
         {
-                int tileX = static_cast< int >( unsignedTileX );
+                int cx = static_cast< int >( cx_unsigned );
 
-                if ( tileX >= minXne )
+                if ( cx >= minXne )
                 {
-                        if ( ! ( eastDoor != nilPointer && ( tileX == eastDoor->getCellX() + 1 || tileX == eastDoor->getCellX() ) ) &&
-                                ! ( eastnorthDoor != nilPointer && ( tileX == eastnorthDoor->getCellX() + 1 || tileX == eastnorthDoor->getCellX() ) ) &&
-                                ! ( eastsouthDoor != nilPointer && ( tileX == eastsouthDoor->getCellX() + 1 || tileX == eastsouthDoor->getCellX() ) ) )
+                        if ( ! ( doors[ "east" ] != nilPointer
+                                        && ( cx == doors[ "east" ]->getCellX() + 1 || cx == doors[ "east" ]->getCellX() ) ) &&
+                                ! ( doors[ "eastnorth" ] != nilPointer
+                                        && ( cx == doors[ "eastnorth" ]->getCellX() + 1 || cx == doors[ "eastnorth" ]->getCellX() ) ) &&
+                                ! ( doors[ "eastsouth" ] != nilPointer
+                                        && ( cx == doors[ "eastsouth" ]->getCellX() + 1 || cx == doors[ "eastsouth" ]->getCellX() ) ) )
                         {
-                                drawIsoTile (
-                                        where, originX, originY,
-                                        unsignedTileX, firstTileY,
+                                drawIsoSquare (
+                                        toDrawHere,
+                                        cx_unsigned, firstCellY,
                                         roomColor.multiply( Color::whiteColor() ),
-                                        true, false, false, false );
+                                        /* loX */ true, false, false, false );
                         }
                 }
 
-                if ( tileX <= maxXsw )
+                if ( cx <= maxXsw )
                 {
-                        if ( ! ( westDoor != nilPointer && ( tileX == westDoor->getCellX() + 1 || tileX == westDoor->getCellX() ) ) &&
-                                ! ( westnorthDoor != nilPointer && ( tileX == westnorthDoor->getCellX() + 1 || tileX == westnorthDoor->getCellX() ) ) &&
-                                ! ( westsouthDoor != nilPointer && ( tileX == westsouthDoor->getCellX() + 1 || tileX == westsouthDoor->getCellX() ) ) )
+                        if ( ! ( doors[ "west" ] != nilPointer
+                                        && ( cx == doors[ "west" ]->getCellX() + 1 || cx == doors[ "west" ]->getCellX() ) ) &&
+                                ! ( doors[ "westnorth" ] != nilPointer
+                                        && ( cx == doors[ "westnorth" ]->getCellX() + 1 || cx == doors[ "westnorth" ]->getCellX() ) ) &&
+                                ! ( doors[ "westsouth" ] != nilPointer
+                                        && ( cx == doors[ "westsouth" ]->getCellX() + 1 || cx == doors[ "westsouth" ]->getCellX() ) ) )
                         {
-                                drawIsoTile (
-                                        where, originX, originY,
-                                        unsignedTileX, lastTileY,
+                                drawIsoSquare (
+                                        toDrawHere,
+                                        cx_unsigned, lastCellY,
                                         roomColor.multiply( Color::whiteColor() ),
-                                        false, false, true, false );
+                                        false, false, /* hiX */ true, false );
                         }
                 }
 
                 if ( narrowRoomAlongX )
                 {
-                        if ( northDoor != nilPointer )
+                        if ( doors[ "north" ] != nilPointer )
                         {
-                                drawIsoTile ( where, originX, originY, 0, firstTileY,
+                                drawIsoSquare ( toDrawHere, 0, firstCellY,
                                                 roomColor.multiply( Color::byName( "gray 75% white" ) ),
-                                                true, false, false, false );
+                                                /* loX */ true, false, false, false );
 
-                                drawIsoTile ( where, originX, originY, 0, lastTileY,
+                                drawIsoSquare ( toDrawHere, 0, lastCellY,
                                                 roomColor.multiply( Color::byName( "gray 75% white" ) ),
-                                                false, false, true, false );
+                                                false, false, /* hiX */ true, false );
+
+                                int cornerX = origin.first  + ( 1 - firstCellY ) * ( getSquareSize() << 1 ) ;
+                                int cornerY = origin.second + ( 1 + firstCellY ) * getSquareSize() ;
+                                setNorthDoorEasternCorner( cornerX, cornerY ) ;
+
+                        # if defined( DEBUG_MINIATURES ) && DEBUG_MINIATURES
+                                const std::pair< int, int > & corner = getNorthDoorEasternCorner() ;
+                                toDrawHere.drawPixelAt( corner.first, corner.second, Color::byName( "blue" ).toAllegroColor() );
+                        # endif
                         }
 
-                        if ( southDoor != nilPointer )
+                        if ( doors[ "south" ] != nilPointer )
                         {
-                                drawIsoTile ( where, originX, originY, tilesX - 1, firstTileY,
+                                drawIsoSquare ( toDrawHere, cellsX - 1, firstCellY,
                                                 roomColor.multiply( Color::byName( "gray 75% white" ) ),
-                                                true, false, false, false );
+                                                /* loX */ true, false, false, false );
 
-                                drawIsoTile ( where, originX, originY, tilesX - 1, lastTileY,
+                                drawIsoSquare ( toDrawHere, cellsX - 1, lastCellY,
                                                 roomColor.multiply( Color::byName( "gray 75% white" ) ),
-                                                false, false, true, false );
+                                                false, false, /* hiX */ true, false );
+
+                                int cornerX = origin.first + ( cellsX - 1 - firstCellY ) * ( getSquareSize() << 1 ) - 2 ;
+                                int cornerY = origin.second + ( cellsX - 1 + firstCellY ) * getSquareSize() - 1 ;
+                                setSouthDoorEasternCorner( cornerX, cornerY );
+
+                        # if defined( DEBUG_MINIATURES ) && DEBUG_MINIATURES
+                                const std::pair< int, int > & corner = getSouthDoorEasternCorner() ;
+                                toDrawHere.drawPixelAt( corner.first, corner.second, Color::byName( "red" ).toAllegroColor() );
+                        # endif
                         }
                 }
         }
 
-        for ( unsigned int unsignedTileY = firstTileY ; unsignedTileY <= lastTileY ; unsignedTileY ++ )
+        for ( unsigned int cy_unsigned = firstCellY ; cy_unsigned <= lastCellY ; ++ cy_unsigned )
         {
-                int tileY = static_cast< int >( unsignedTileY );
+                int cy = static_cast< int >( cy_unsigned );
 
-                if ( tileY <= maxYsw )
+                if ( cy <= maxYsw )
                 {
-                        if ( ! ( southDoor != nilPointer && ( tileY == southDoor->getCellY() + 1 || tileY == southDoor->getCellY() ) ) &&
-                                ! ( southeastDoor != nilPointer && ( tileY == southeastDoor->getCellY() + 1 || tileY == southeastDoor->getCellY() ) ) &&
-                                ! ( southwestDoor != nilPointer && ( tileY == southwestDoor->getCellY() + 1 || tileY == southwestDoor->getCellY() ) ) )
+                        if ( ! ( doors[ "south" ] != nilPointer
+                                        && ( cy == doors[ "south" ]->getCellY() + 1 || cy == doors[ "south" ]->getCellY() ) ) &&
+                                ! ( doors[ "southeast" ] != nilPointer
+                                        && ( cy == doors[ "southeast" ]->getCellY() + 1 || cy == doors[ "southeast" ]->getCellY() ) ) &&
+                                ! ( doors[ "southwest" ] != nilPointer
+                                        && ( cy == doors[ "southwest" ]->getCellY() + 1 || cy == doors[ "southwest" ]->getCellY() ) ) )
                         {
-                                drawIsoTile (
-                                        where, originX, originY,
-                                        lastTileX, unsignedTileY,
+                                drawIsoSquare (
+                                        toDrawHere,
+                                        lastCellX, cy_unsigned,
                                         roomColor.multiply( Color::whiteColor() ),
-                                        false, false, false, true );
+                                        false, false, false, /* hiY */ true );
                         }
                 }
 
-                if ( tileY >= minYne )
+                if ( cy >= minYne )
                 {
-                        if ( ! ( northDoor != nilPointer && ( tileY == northDoor->getCellY() + 1 || tileY == northDoor->getCellY() ) ) &&
-                                ! ( northeastDoor != nilPointer && ( tileY == northeastDoor->getCellY() + 1 || tileY == northeastDoor->getCellY() ) ) &&
-                                ! ( northwestDoor != nilPointer && ( tileY == northwestDoor->getCellY() + 1 || tileY == northwestDoor->getCellY() ) ) )
+                        if ( ! ( doors[ "north" ] != nilPointer
+                                        && ( cy == doors[ "north" ]->getCellY() + 1 || cy == doors[ "north" ]->getCellY() ) ) &&
+                                ! ( doors[ "northeast" ] != nilPointer
+                                        && ( cy == doors[ "northeast" ]->getCellY() + 1 || cy == doors[ "northeast" ]->getCellY() ) ) &&
+                                ! ( doors[ "northwest" ] != nilPointer
+                                        && ( cy == doors[ "northwest" ]->getCellY() + 1 || cy == doors[ "northwest" ]->getCellY() ) ) )
                         {
-                                drawIsoTile (
-                                        where, originX, originY,
-                                        firstTileX, unsignedTileY,
+                                drawIsoSquare (
+                                        toDrawHere,
+                                        firstCellX, cy_unsigned,
                                         roomColor.multiply( Color::whiteColor() ),
-                                        false, true, false, false );
+                                        false, /* loY */ true, false, false );
                         }
                 }
 
                 if ( narrowRoomAlongY )
                 {
-                        if ( eastDoor != nilPointer )
+                        if ( doors[ "east" ] != nilPointer )
                         {
-                                drawIsoTile ( where, originX, originY, firstTileX, 0,
+                                drawIsoSquare ( toDrawHere, firstCellX, 0,
                                                 roomColor.multiply( Color::byName( "gray 75% white" ) ),
-                                                false, true, false, false );
+                                                false, /* loY */ true, false, false );
 
-                                drawIsoTile ( where, originX, originY, lastTileX, 0,
+                                drawIsoSquare ( toDrawHere, lastCellX, 0,
                                                 roomColor.multiply( Color::byName( "gray 75% white" ) ),
-                                                false, false, false, true );
+                                                false, false, false, /* hiY */ true );
+
+                                int cornerX = origin.first  + ( firstCellX - 1 ) * ( getSquareSize() << 1 ) ;
+                                int cornerY = origin.second + ( firstCellX + 1 ) * getSquareSize() ;
+                                setEastDoorNorthernCorner( cornerX, cornerY );
+
+                        # if defined( DEBUG_MINIATURES ) && DEBUG_MINIATURES
+                                const std::pair< int, int > & corner = getEastDoorNorthernCorner() ;
+                                toDrawHere.drawPixelAt( corner.first, corner.second, Color::byName( "blue" ).toAllegroColor() );
+                        # endif
                         }
 
-                        if ( westDoor != nilPointer )
+                        if ( doors[ "west" ] != nilPointer )
                         {
-                                drawIsoTile ( where, originX, originY, firstTileX, tilesY - 1,
+                                drawIsoSquare ( toDrawHere, firstCellX, cellsY - 1,
                                                 roomColor.multiply( Color::byName( "gray 75% white" ) ),
-                                                false, true, false, false );
+                                                false, /* loY */ true, false, false );
 
-                                drawIsoTile ( where, originX, originY, lastTileX, tilesY - 1,
+                                drawIsoSquare ( toDrawHere, lastCellX, cellsY - 1,
                                                 roomColor.multiply( Color::byName( "gray 75% white" ) ),
-                                                false, false, false, true );
+                                                false, false, false, /* hiY */ true );
+
+                                int cornerX = origin.first + ( firstCellX - ( cellsY - 1 ) ) * ( getSquareSize() << 1 ) + 2 ;
+                                int cornerY = origin.second + ( firstCellX + cellsY - 1 ) * getSquareSize() - 1 ;
+                                setWestDoorNorthernCorner( cornerX, cornerY );
+
+                        # if defined( DEBUG_MINIATURES ) && DEBUG_MINIATURES
+                                const std::pair< int, int > & corner = getWestDoorNorthernCorner() ;
+                                toDrawHere.drawPixelAt( corner.first, corner.second, Color::byName( "red" ).toAllegroColor() );
+                        # endif
                         }
                 }
         }
 
-        ////room.getMediator()->lockGridItemsMutex ();
+        const ConnectedRooms * connections = room.getConnections() ;
+        if ( connections == nilPointer ) throw UnlikelyToHappenException( "nil connections for room " + room.getNameOfRoomDescriptionFile() );
 
         for ( unsigned int column = 0; column < gridItemsInRoom.size(); column ++ )
         {
@@ -367,58 +461,152 @@ void Miniature::draw ()
                         const GridItem& item = *( *gi ) ;
 
                         std::string kind = item.getKind ();
-                        int tileX = item.getCellX();
-                        int tileY = item.getCellY();
+                        int cx = item.getCellX() ;
+                        int cy = item.getCellY() ;
 
                         // show teleports
 
+                        const std::string & roomToTeleport = connections->getConnectedRoomAt( "via teleport" );
+                        const std::string & roomToTeleportToo = connections->getConnectedRoomAt( "via second teleport" );
+
                         if ( kind == "teleport" && ! roomToTeleport.empty() )
-                        {
-                                fillIsoTile( where, originX, originY, tileX, tileY, Color::byName( "yellow" ) );
-                        }
-                        else if ( kind == "teleport-too" && ! roomToTeleportToo.empty() )
-                        {
-                                fillIsoTile( where, originX, originY, tileX, tileY, Color::byName( "magenta" ) );
-                        }
+                                fillIsoSquare( toDrawHere, cx, cy, Color::byName( "yellow" ) );
+                        else
+                        if ( kind == "teleport-too" && ! roomToTeleportToo.empty() )
+                                fillIsoSquare( toDrawHere, cx, cy, Color::byName( "magenta" ) );
 
                         // show triple room’s walls
 
                         if ( kind.find( "wall-x" ) != std::string::npos )
                         {
                                 if ( kind.find( "invisible-wall" ) != std::string::npos )
-                                        drawIsoTile( where,
-                                                        originX, originY,
-                                                        tileX, tileY,
+                                        drawIsoSquare( toDrawHere,
+                                                        cx, cy,
                                                         roomColor.multiply( Color::whiteColor() ),
                                                         true, false, false, false );
                                 else
-                                        drawIsoTile( where,
-                                                        originX, originY,
-                                                        tileX, tileY,
+                                        drawIsoSquare( toDrawHere,
+                                                        cx, cy,
                                                         roomColor.multiply( Color::whiteColor() ),
                                                         false, false, true, false );
                         }
                         if ( kind.find( "wall-y" ) != std::string::npos )
                         {
                                 if ( kind.find( "invisible-wall" ) != std::string::npos )
-                                        drawIsoTile( where,
-                                                        originX, originY,
-                                                        tileX, tileY,
+                                        drawIsoSquare( toDrawHere,
+                                                        cx, cy,
                                                         roomColor.multiply( Color::whiteColor() ),
                                                         false, true, false, false );
                                 else
-                                        drawIsoTile( where,
-                                                        originX, originY,
-                                                        tileX, tileY,
+                                        drawIsoSquare( toDrawHere,
+                                                        cx, cy,
                                                         roomColor.multiply( Color::whiteColor() ),
                                                         false, false, false, true );
                         }
                 }
         }
 
-        ////room.getMediator()->unlockGridItemsMutex ();
+        // paint the final room
 
-        ////room.getMediator()->lockFreeItemsMutex ();
+        if ( room.getNameOfRoomDescriptionFile() == "finalroom.xml" )
+        {
+                for ( unsigned int x = 0 ; x < cellsX ; ++ x ) {
+                        for ( unsigned int y = 0 ; y < cellsY ; ++ y )
+                        {
+                                drawIsoSquare( toDrawHere, x, y, Color::byName( "green" ), true, true, true, true ) ;
+                                fillIsoSquareInside( toDrawHere, x, y, Color::byName( "yellow" ), true ) ;
+                        }
+                }
+        }
+
+        // show when there’s a room above or below
+
+        if ( this->isThereRoomAbove || this->isThereRoomBelow )
+        {
+                int plusYforAbove = this->isThereRoomAbove ? ( getSquareSize() << 2 ) : 0 ;
+                int plusYforBelow = this->isThereRoomBelow ? ( getSquareSize() << 2 ) : 0 ;
+
+                NamedPicture * imageWithVignettes = new NamedPicture( this->theImage->getWidth(), this->theImage->getHeight() + plusYforAbove + plusYforBelow );
+                imageWithVignettes->setName( this->theImage->getName() + " (with vignettes)" );
+
+                if ( this->isThereRoomAbove ) {
+                        NamedPicture * justMiniature = this->theImage ;
+                        allegro::bitBlit( justMiniature->getAllegroPict(), imageWithVignettes->getAllegroPict(), 0, plusYforAbove ) ;
+                        this->theImage = imageWithVignettes ;
+                        delete justMiniature ;
+                }
+
+                unsigned int height = ( this->room.getCellsAlongX() + this->room.getCellsAlongY() ) * getSquareSize() ;
+                int miniatureMidX = height ; // = width >> 1 where width = height << 1
+                int aboveY = plusYforAbove - ( getSquareSize() << 1 ) + 1 ;
+                int belowY = height + getSquareSize() ;
+
+                drawVignetteAboveOrBelow( this->theImage->getAllegroPict(),
+                                                miniatureMidX, aboveY, belowY,
+                                                Color::byName( "green" ).toAllegroColor(),
+                                                this->isThereRoomAbove, this->isThereRoomBelow );
+        }
+
+        // add text about the room
+
+        if ( this->withTextAboutRoom && ! this->textAboutRoomIsWritten ) {
+                NamedPicture * imageWithRoomInfo = new NamedPicture( this->theImage->getWidth(), this->theImage->getHeight() );
+                imageWithRoomInfo->setName( this->theImage->getName() + " (with text about room)" );
+
+                NamedPicture * justMiniature = this->theImage ;
+                this->theImage = imageWithRoomInfo ;
+
+                const allegro::Pict & previousWhereToDraw = allegro::Pict::getWhereToDraw() ;
+                allegro::Pict::setWhereToDraw( imageWithRoomInfo->getAllegroPict() );
+
+                allegro::bitBlit( justMiniature->getAllegroPict(), Miniature::room_info_shift_x, Miniature::room_info_shift_y ) ;
+                delete justMiniature ;
+
+                // write it
+
+                const AllegroColor & roomColor = Color::byName( this->room.getColor() ).toAllegroColor() ;
+
+                const std::string & roomFile = this->room.getNameOfRoomDescriptionFile() ;
+                std::string whichRoom = util::stringEndsWith( roomFile, ".xml" ) ? roomFile.substr( 0, roomFile.length() - 4 ) : roomFile ;
+                allegro::textOut( whichRoom, 0, 0, roomColor );
+
+                std::ostringstream roomSizeText ;
+                roomSizeText << this->room.getCellsAlongX() << "x" << this->room.getCellsAlongY() ;
+                allegro::textOut( roomSizeText.str(), 0, 12, roomColor );
+
+                allegro::Pict::setWhereToDraw( previousWhereToDraw );
+
+                this->textAboutRoomIsWritten = true ;
+        }
+
+# if defined( WRITE_MINIATURES ) && WRITE_MINIATURES
+        this->theImage->saveAsPNG( ospaths::homePath() );
+
+        // and reload image from file
+        std::string imageName = this->theImage->getName() ;
+        delete this->theImage ;
+        this->theImage = new NamedPicture( ospaths::homePath(), imageName );
+# endif
+}
+
+void Miniature::draw ()
+{
+        if ( this->theImage == nilPointer ) composeImage() ;
+
+        int leftX = this->drawingOffset.first ;
+        int topY = this->drawingOffset.second ;
+
+        // draw the image of miniature on the screen
+        allegro::drawSprite( this->theImage->getAllegroPict(), leftX, topY );
+
+        const std::pair< int, int > & roomOrigin = getOriginOfRoom() ;
+        std::pair< int, int > roomOriginOnScreen( roomOrigin.first + leftX + ( this->withTextAboutRoom ? Miniature::room_info_shift_x : 0 ),
+                                                  roomOrigin.second + topY + ( this->withTextAboutRoom ? Miniature::room_info_shift_y : 0 )
+                                                                                + ( this->isThereRoomAbove ? ( getSquareSize() << 2 ) : 0 ) );
+
+        const allegro::Pict & theScreen = allegro::Pict::getWhereToDraw() ;
+
+        // items the player can take
 
         const std::vector< FreeItemPtr > & freeItemsInRoom = room.getFreeItems();
 
@@ -430,141 +618,107 @@ void Miniature::draw ()
                 const DescriptionOfItem & descriptionOfItem = item.getDescriptionOfItem () ;
                 const std::string & kind = descriptionOfItem.getKind ();
 
-                // show tools
+                // the tools
 
                 if ( kind == "handbag" || kind == "horn" || kind == "donuts" )
                 {
-                        unsigned int roomTileSize = room.getSizeOfOneTile() ;
+                        unsigned int oneGridCell = room.getSizeOfOneCell() ;
 
-                        // free coordinates to tile coordinates
-                        int tileX = ( item.getX() - ( ( roomTileSize - descriptionOfItem.getWidthX() ) >> 1 ) ) / roomTileSize ;
-                        int tileY = ( ( item.getY() + ( ( roomTileSize - descriptionOfItem.getWidthY() ) >> 1 ) + 1 ) / roomTileSize ) - 1 ;
+                        // free coordinates to grid cell coordinates
+                        int cx = ( item.getX() - ( ( oneGridCell - descriptionOfItem.getWidthX() ) >> 1 ) ) / oneGridCell ;
+                        int cy = ( ( item.getY() + ( ( oneGridCell - descriptionOfItem.getWidthY() ) >> 1 ) + 1 ) / oneGridCell ) - 1 ;
 
-                        fillIsoTile( where, originX, originY, tileX, tileY, Color::byName( "orange" ) );
+                        fillIsoSquare( theScreen, roomOriginOnScreen, cx, cy, Color::byName( "orange" ) );
                 }
 
-                // show rabbit bonuses
+                // the bonus rabbits
 
-                if ( kind == "extra-life" || kind == "high-jumps" || kind == "quick-steps" || kind == "shield" )
+                if ( kind == "extra-life" || kind == "big-jumps" || kind == "quick-steps" || kind == "shield" )
                 {
-                        unsigned int roomTileSize = room.getSizeOfOneTile() ;
+                        unsigned int oneGridCell = room.getSizeOfOneCell() ;
 
-                        // free coordinates to tile coordinates
-                        int tileX = ( item.getX() - ( ( roomTileSize - descriptionOfItem.getWidthX() ) >> 1 ) ) / roomTileSize ;
-                        int tileY = ( ( item.getY() + ( ( roomTileSize - descriptionOfItem.getWidthY() ) >> 1 ) + 1 ) / roomTileSize ) - 1 ;
+                        // free coordinates to grid cell coordinates
+                        int cx = ( item.getX() - ( ( oneGridCell - descriptionOfItem.getWidthX() ) >> 1 ) ) / oneGridCell ;
+                        int cy = ( ( item.getY() + ( ( oneGridCell - descriptionOfItem.getWidthY() ) >> 1 ) + 1 ) / oneGridCell ) - 1 ;
 
-                        fillIsoTile( where, originX, originY, tileX, tileY, Color::byName( "cyan" ) );
+                        fillIsoSquare( theScreen, roomOriginOnScreen, cx, cy, Color::byName( "cyan" ) );
                 }
 
-                // show fish
+                // the reincarnation fish or the mortal fish
 
                 if ( kind == "reincarnation-fish" || kind == "mortal-fish" )
                 {
-                        unsigned int roomTileSize = room.getSizeOfOneTile() ;
+                        unsigned int oneGridCell = room.getSizeOfOneCell() ;
 
-                        // free coordinates to tile coordinates
-                        int tileX = ( item.getX() - ( ( roomTileSize - descriptionOfItem.getWidthX() ) >> 1 ) ) / roomTileSize ;
-                        int tileY = ( ( item.getY() + ( ( roomTileSize - descriptionOfItem.getWidthY() ) >> 1 ) + 1 ) / roomTileSize ) - 1 ;
+                        // free coordinates to grid cell coordinates
+                        int cx = ( item.getX() - ( ( oneGridCell - descriptionOfItem.getWidthX() ) >> 1 ) ) / oneGridCell ;
+                        int cy = ( ( item.getY() + ( ( oneGridCell - descriptionOfItem.getWidthY() ) >> 1 ) + 1 ) / oneGridCell ) - 1 ;
 
-                        if ( kind == "reincarnation-fish" )
-                                fillIsoTile( where, originX, originY, tileX, tileY, Color::byName( "green" ) );
-                        else if ( kind == "mortal-fish" )
-                                fillIsoTile( where, originX, originY, tileX, tileY, Color::byName( "red" ) );
+                        fillIsoSquare( theScreen, roomOriginOnScreen, cx, cy,
+                                        ( kind == "reincarnation-fish" ) ? Color::byName( "green" ) : /* kind == "mortal-fish" */ Color::byName( "red" ) );
                 }
         }
 
-        ////room.getMediator()->unlockFreeItemsMutex ();
+        // show the characters
 
-        // show characters in room
-
-        const std::vector< AvatarItemPtr >& charactersInRoom = room.getCharactersYetInRoom() ;
+        const std::vector< AvatarItemPtr > & charactersInRoom = room.getCharactersYetInRoom() ;
 
         for ( std::vector< AvatarItemPtr >::const_iterator pi = charactersInRoom.begin (); pi != charactersInRoom.end (); ++ pi )
         {
                 const AvatarItem & character = *( *pi ) ;
 
-                unsigned int roomTileSize = room.getSizeOfOneTile() ;
+                unsigned int oneGridCell = room.getSizeOfOneCell() ;
 
-                // the range of tiles where the character is
-                int xBegin = character.getX() / roomTileSize;
-                int xEnd = ( character.getX() + character.getWidthX() - 1 ) / roomTileSize;
-                int yBegin = ( character.getY() - character.getWidthY() + 1 ) / roomTileSize;
-                int yEnd = character.getY() / roomTileSize;
+                // the range of squares where the character is
+                int xBegin = character.getX() / oneGridCell ;
+                int xEnd = ( character.getX() + character.getWidthX() - 1 ) / oneGridCell ;
+                int yBegin = ( character.getY() - character.getWidthY() + 1 ) / oneGridCell ;
+                int yEnd = character.getY() / oneGridCell ;
 
-                /* for ( int x = xBegin ; x <= xEnd ; ++ x )
-                        for ( int y = yBegin ; y <= yEnd ; ++ y )
-                                drawIsoTile( where, originX, originY, x, y, Color::byName( "blue" ), true, true, true, true ) ; */
+                /* for ( int cx = xBegin ; cx <= xEnd ; ++ cx )
+                        for ( int cy = yBegin ; cy <= yEnd ; ++ cy )
+                                drawIsoSquare( theScreen, roomOriginOnScreen, cx, cy, Color::byName( "blue" ), true, true, true, true ) ; */
 
-                int deltaWx = ( roomTileSize - character.getWidthX() ) >> 1 ;
-                int deltaWy = ( roomTileSize - character.getWidthY() ) >> 1 ;
+                int deltaWx = ( oneGridCell - character.getWidthX() ) >> 1 ;
+                int deltaWy = ( oneGridCell - character.getWidthY() ) >> 1 ;
 
-                int tileX = ( character.getX() > deltaWx ) ? ( character.getX() - deltaWx ) / roomTileSize : 0 ;
-                int tileY = ( ( character.getY() + deltaWy + 1 ) / roomTileSize ) - 1 ;
-                if ( tileY < 0 ) tileY = 0 ;
+                int cx = ( character.getX() > deltaWx ) ? ( character.getX() - deltaWx ) / oneGridCell : 0 ;
+                int cy = ( ( character.getY() + deltaWy + 1 ) / oneGridCell ) - 1 ;
+                if ( cy < 0 ) cy = 0 ;
 
-                if ( xBegin == xEnd && yBegin == yEnd )
-                {
-                        tileX = xBegin ;
-                        tileY = yEnd ;
+                if ( xBegin == xEnd && yBegin == yEnd ) {
+                        cx = xBegin ;
+                        cy = yEnd ;
                 }
-                else
-                {
-                        if ( tileX < xBegin ) tileX = xBegin ;
-                        else if ( tileX > xEnd ) tileX = xEnd ;
+                else {
+                        if ( cx < xBegin ) cx = xBegin ;
+                        else if ( cx > xEnd ) cx = xEnd ;
 
-                        if ( tileY < yBegin ) tileY = yBegin ;
-                        else if ( tileY > yEnd ) tileY = yEnd ;
+                        if ( cy < yBegin ) cy = yBegin ;
+                        else if ( cy > yEnd ) cy = yEnd ;
                 }
 
-                fillIsoTileInside( where,
-                        originX, originY, tileX, tileY,
+                fillIsoSquareInside( theScreen, roomOriginOnScreen, cx, cy,
                         character.isActiveCharacter() ? FlickeringColor::flickerWhiteAndTransparent() : FlickeringColor::flickerGray75AndTransparent(),
                         true );
         }
-
-        // show when there’s a room above or below
-
-        if ( ! roomAbove.empty() || ! roomBelow.empty() )
-        {
-                int miniatureMidX = deltaX + ( tilesY + tilesX ) * sizeOfTile ;
-                int aboveY = originY - 2 ;
-                int belowY = originY + ( tilesY + tilesX ) * sizeOfTile ;
-                aboveY -= sizeOfTile << 1 ;
-                belowY += sizeOfTile << 1 ;
-
-                drawVignetteForRoomAboveOrBelow( where, miniatureMidX, aboveY, belowY, Color::byName( "green" ).toAllegroColor(), roomAbove, roomBelow );
-        }
-
-        // paint final room
-
-        if ( room.getNameOfRoomDescriptionFile() == "finalroom.xml" )
-        {
-                for ( unsigned int x = 0 ; x < tilesX ; ++ x )
-                {
-                        for ( unsigned int y = 0 ; y < tilesY ; ++ y )
-                        {
-                                drawIsoTile( where, originX, originY, x, y, Color::byName( "green" ), true, true, true, true ) ;
-                                fillIsoTileInside( where, originX, originY, x, y, Color::byName( "yellow" ), true ) ;
-                        }
-                }
-        }
 }
 
-void Miniature::drawVignetteForRoomAboveOrBelow( const allegro::Pict& where, int midX, int aboveY, int belowY, const Color& color, const std::string& roomAbove, const std::string& roomBelow )
+void Miniature::drawVignetteAboveOrBelow( const allegro::Pict & where, int midX, int aboveY, int belowY, const Color& color, bool drawAbove, bool drawBelow )
 {
         if ( color.isFullyTransparent () ) return ;
 
-        if ( roomAbove.empty() && roomBelow.empty() ) return ;
+        if ( ! drawAbove && ! drawBelow ) return ;
 
-        const allegro::Pict& previousWhere = allegro::Pict::getWhereToDraw() ;
+        const allegro::Pict & previousWhere = allegro::Pict::getWhereToDraw() ;
         allegro::Pict::setWhereToDraw( where );
 
-        const unsigned int linesEven = ( ( sizeOfTile + 1 ) >> 1 ) << 1;
+        const unsigned int linesEven = ( ( getSquareSize() + 1 ) >> 1 ) << 1 ;
+        const bool minSquareSize = ( getSquareSize() == 2 );
 
-        if ( ! roomAbove.empty() )
-        {
-                // draw middle line
-                allegro::drawLine( midX, aboveY - linesEven + 1, midX, aboveY - ( linesEven << 1 ), color.toAllegroColor() );
+        if ( drawAbove ) {
+                // draw the middle line
+                allegro::drawLine( midX, aboveY - linesEven + 1, midX, aboveY - ( linesEven << 1 ) + ( minSquareSize ? 0 : 1 ), color.toAllegroColor() );
 
                 int pos = 0;
                 for ( unsigned int off = linesEven ; off > 0 ; off -- , pos ++ )
@@ -574,10 +728,9 @@ void Miniature::drawVignetteForRoomAboveOrBelow( const allegro::Pict& where, int
                 }
         }
 
-        if ( ! roomBelow.empty() )
-        {
-                // draw middle line
-                allegro::drawLine( midX, belowY + linesEven - 1, midX, belowY + ( linesEven << 1 ), color.toAllegroColor() );
+        if ( drawBelow ) {
+                // the middle line
+                allegro::drawLine( midX, belowY + linesEven - 1, midX, belowY + ( linesEven << 1 ) - ( minSquareSize ? 0 : 1 ), color.toAllegroColor() );
 
                 int pos = 0;
                 for ( unsigned int off = linesEven ; off > 0 ; off -- , pos ++ )
@@ -590,138 +743,181 @@ void Miniature::drawVignetteForRoomAboveOrBelow( const allegro::Pict& where, int
         allegro::Pict::setWhereToDraw( previousWhere );
 }
 
-void Miniature::drawEastDoorOnMiniature( const allegro::Pict& where, int x0, int y0, unsigned int tilesX, unsigned int tilesY, const Color& color )
+void Miniature::drawEastDoorOnMiniature( const allegro::Pict & where, unsigned int x, unsigned int y, const Color & color )
 {
         if ( color.isFullyTransparent () ) return ;
 
-        drawIsoTile( where, x0, y0, tilesX - 1, tilesY, color, false, /* loY */ true, false, false );
+        const std::pair< int, int > & roomOrigin = getOriginOfRoom() ;
+
+        drawIsoSquare( where, x - 1, y, color, false, /* loY */ true, false, false );
 
         {
-                int x = x0 + ( ( tilesX - 1 ) - ( tilesY + 1 ) ) * ( sizeOfTile << 1 ) ;
-                int y = y0 + ( ( tilesY + 1 ) + ( tilesX - 1 ) ) * sizeOfTile ;
-                where.drawPixelAt( x, y, color.toAllegroColor() );
-                where.drawPixelAt( x + 1, y, color.toAllegroColor() );
+                int px = roomOrigin.first + ( ( x - 1 ) - ( y + 1 ) ) * ( getSquareSize() << 1 ) ;
+                int py = roomOrigin.second + ( ( y + 1 ) + ( x - 1 ) ) * getSquareSize() ;
+
+                setEastDoorNorthernCorner( px, py );
+                where.drawPixelAt( px, py, color.toAllegroColor() );
+                where.drawPixelAt( px + 1, py, color.toAllegroColor() );
         }
 
-        drawIsoTile( where, x0, y0, tilesX, tilesY, color, false, false, false, /* hiY */ true );
+        drawIsoSquare( where, x, y, color, false, false, false, /* hiY */ true );
 
         {
-                int x = x0 + ( ( tilesX + 1 ) - ( tilesY + 1 ) ) * ( sizeOfTile << 1 ) ;
-                int y = y0 + ( ( tilesY + 1 ) + ( tilesX + 1 ) ) * sizeOfTile ;
-                where.drawPixelAt( x - 2, y - 1, color.toAllegroColor() );
-                where.drawPixelAt( x - 1, y - 1, color.toAllegroColor() );
+                int px = roomOrigin.first + ( ( x + 1 ) - ( y + 1 ) ) * ( getSquareSize() << 1 ) ;
+                int py = roomOrigin.second + ( ( y + 1 ) + ( x + 1 ) ) * getSquareSize() ;
+
+                where.drawPixelAt( px - 2, py - 1, color.toAllegroColor() );
+                where.drawPixelAt( px - 1, py - 1, color.toAllegroColor() );
         }
+
+# if defined( DEBUG_MINIATURES ) && DEBUG_MINIATURES
+        const std::pair< int, int > & corner = getEastDoorNorthernCorner() ;
+        where.drawPixelAt( corner.first, corner.second, Color::byName( "blue" ).toAllegroColor() );
+# endif
 }
 
-void Miniature::drawWestDoorOnMiniature( const allegro::Pict& where, int x0, int y0, unsigned int tilesX, unsigned int tilesY, const Color& color )
+void Miniature::drawWestDoorOnMiniature( const allegro::Pict & where, unsigned int x, unsigned int y, const Color & color )
 {
         if ( color.isFullyTransparent () ) return ;
 
-        drawIsoTile( where, x0, y0, tilesX - 1, tilesY, color, false, /* loY */ true, false, false );
+        const std::pair< int, int > & roomOrigin = getOriginOfRoom() ;
+
+        drawIsoSquare( where, x - 1, y, color, false, /* loY */ true, false, false );
 
         {
-                int x = x0 + ( ( tilesX - 1 ) - tilesY ) * ( sizeOfTile << 1 ) ;
-                int y = y0 + ( tilesY + ( tilesX - 1 ) ) * sizeOfTile ;
-                where.drawPixelAt( x + 2, y - 1, color.toAllegroColor() );
-                where.drawPixelAt( x + 3, y - 1, color.toAllegroColor() );
+                int px = roomOrigin.first + ( ( x - 1 ) - y ) * ( getSquareSize() << 1 ) ;
+                int py = roomOrigin.second + ( y + ( x - 1 ) ) * getSquareSize() ;
+
+                setWestDoorNorthernCorner( px + 2, py - 1 );
+                where.drawPixelAt( px + 2, py - 1, color.toAllegroColor() );
+                where.drawPixelAt( px + 3, py - 1, color.toAllegroColor() );
         }
 
-        drawIsoTile( where, x0, y0, tilesX, tilesY, color, false, false, false, /* hiY */ true );
+        drawIsoSquare( where, x, y, color, false, false, false, /* hiY */ true );
 
         {
-                int x = x0 + ( ( tilesX + 1 ) - tilesY ) * ( sizeOfTile << 1 ) ;
-                int y = y0 + ( tilesY + ( tilesX + 1 ) ) * sizeOfTile ;
-                where.drawPixelAt( x, y - 2, color.toAllegroColor() );
-                where.drawPixelAt( x + 1, y - 2, color.toAllegroColor() );
+                int px = roomOrigin.first + ( ( x + 1 ) - y ) * ( getSquareSize() << 1 ) ;
+                int py = roomOrigin.second + ( y + ( x + 1 ) ) * getSquareSize() ;
+
+                where.drawPixelAt( px, py - 2, color.toAllegroColor() );
+                where.drawPixelAt( px + 1, py - 2, color.toAllegroColor() );
         }
+
+# if defined( DEBUG_MINIATURES ) && DEBUG_MINIATURES
+        const std::pair< int, int > & corner = getWestDoorNorthernCorner() ;
+        where.drawPixelAt( corner.first, corner.second, Color::byName( "red" ).toAllegroColor() );
+# endif
 }
 
-void Miniature::drawNorthDoorOnMiniature( const allegro::Pict& where, int x0, int y0, unsigned int tilesX, unsigned int tilesY, const Color& color )
+void Miniature::drawNorthDoorOnMiniature( const allegro::Pict & where, unsigned int x, unsigned int y, const Color & color )
 {
         if ( color.isFullyTransparent () ) return ;
 
-        drawIsoTile( where, x0, y0, tilesX, tilesY - 1, color, /* loX */ true, false, false, false );
+        const std::pair< int, int > & roomOrigin = getOriginOfRoom() ;
+
+        drawIsoSquare( where, x, y - 1, color, /* loX */ true, false, false, false );
 
         {
-                int x = x0 + ( ( tilesX + 1 ) - ( tilesY - 1 ) ) * ( sizeOfTile << 1 ) ;
-                int y = y0 + ( ( tilesY - 1 ) + ( tilesX + 1 ) ) * sizeOfTile ;
-                where.drawPixelAt( x, y, color.toAllegroColor() );
-                where.drawPixelAt( x + 1, y, color.toAllegroColor() );
+                int px = roomOrigin.first + ( ( x + 1 ) - ( y - 1 ) ) * ( getSquareSize() << 1 ) ;
+                int py = roomOrigin.second + ( ( y - 1 ) + ( x + 1 ) ) * getSquareSize() ;
+
+                setNorthDoorEasternCorner( px, py );
+                where.drawPixelAt( px, py, color.toAllegroColor() );
+                where.drawPixelAt( px + 1, py, color.toAllegroColor() );
         }
 
-        drawIsoTile( where, x0, y0, tilesX, tilesY, color, false, false, /* hiX */ true, false );
+        drawIsoSquare( where, x, y, color, false, false, /* hiX */ true, false );
 
         {
-                int x = x0 + ( ( tilesX + 1 ) - ( tilesY + 1 ) ) * ( sizeOfTile << 1 ) ;
-                int y = y0 + ( ( tilesY + 1 ) + ( tilesX + 1 ) ) * sizeOfTile ;
-                where.drawPixelAt( x + 2, y - 1, color.toAllegroColor() );
-                where.drawPixelAt( x + 3, y - 1, color.toAllegroColor() );
+                int px = roomOrigin.first + ( ( x + 1 ) - ( y + 1 ) ) * ( getSquareSize() << 1 ) ;
+                int py = roomOrigin.second + ( ( y + 1 ) + ( x + 1 ) ) * getSquareSize() ;
+
+                where.drawPixelAt( px + 2, py - 1, color.toAllegroColor() );
+                where.drawPixelAt( px + 3, py - 1, color.toAllegroColor() );
         }
+
+# if defined( DEBUG_MINIATURES ) && DEBUG_MINIATURES
+        const std::pair< int, int > & corner = getNorthDoorEasternCorner() ;
+        where.drawPixelAt( corner.first, corner.second, Color::byName( "blue" ).toAllegroColor() );
+# endif
 }
 
-void Miniature::drawSouthDoorOnMiniature( const allegro::Pict& where, int x0, int y0, unsigned int tilesX, unsigned int tilesY, const Color& color )
+void Miniature::drawSouthDoorOnMiniature( const allegro::Pict & where, unsigned int x, unsigned int y, const Color & color )
 {
         if ( color.isFullyTransparent () ) return ;
 
-        drawIsoTile( where, x0, y0, tilesX, tilesY - 1, color, /* loX */ true, false, false, false );
+        const std::pair< int, int > & roomOrigin = getOriginOfRoom() ;
+
+        drawIsoSquare( where, x, y - 1, color, /* loX */ true, false, false, false );
 
         {
-                int x = x0 + ( tilesX - ( tilesY - 1 ) ) * ( sizeOfTile << 1 ) ;
-                int y = y0 + ( ( tilesY - 1 ) + tilesX ) * sizeOfTile ;
-                where.drawPixelAt( x - 2, y - 1, color.toAllegroColor() );
-                where.drawPixelAt( x - 1, y - 1, color.toAllegroColor() );
+                int px = roomOrigin.first + ( x - ( y - 1 ) ) * ( getSquareSize() << 1 ) ;
+                int py = roomOrigin.second + ( ( y - 1 ) + x ) * getSquareSize() ;
+
+                setSouthDoorEasternCorner( px - 2, py - 1 );
+                where.drawPixelAt( px - 2, py - 1, color.toAllegroColor() );
+                where.drawPixelAt( px - 1, py - 1, color.toAllegroColor() );
         }
 
-        drawIsoTile( where, x0, y0, tilesX, tilesY, color, false, false, /* hiX */ true, false );
+        drawIsoSquare( where, x, y, color, false, false, /* hiX */ true, false );
 
         {
-                int x = x0 + ( tilesX - ( tilesY + 1 ) ) * ( sizeOfTile << 1 ) ;
-                int y = y0 + ( ( tilesY + 1 ) + tilesX ) * sizeOfTile ;
-                where.drawPixelAt( x, y - 2, color.toAllegroColor() );
-                where.drawPixelAt( x + 1, y - 2, color.toAllegroColor() );
+                int px = roomOrigin.first + ( x - ( y + 1 ) ) * ( getSquareSize() << 1 ) ;
+                int py = roomOrigin.second + ( ( y + 1 ) + x ) * getSquareSize() ;
+
+                where.drawPixelAt( px, py - 2, color.toAllegroColor() );
+                where.drawPixelAt( px + 1, py - 2, color.toAllegroColor() );
         }
+
+# if defined( DEBUG_MINIATURES ) && DEBUG_MINIATURES
+        const std::pair< int, int > & corner = getSouthDoorEasternCorner() ;
+        where.drawPixelAt( corner.first, corner.second, Color::byName( "red" ).toAllegroColor() );
+# endif
 }
 
-void Miniature::drawIsoSquare( const allegro::Pict& where, int x0, int y0, unsigned int tilesX, unsigned int tilesY, const Color& color )
+void Miniature::drawBigIsoRectangle( const allegro::Pict & where,
+                                std::pair< int, int > origin,
+                                unsigned int squaresX, unsigned int squaresY,
+                                const Color & color )
 {
         if ( color.isFullyTransparent () ) return ;
 
-        unsigned int posX = x0 ;
-        unsigned int posY = y0 ;
+        unsigned int posX = origin.first ;
+        unsigned int posY = origin.second ;
 
-        for ( unsigned int tile = 0 ; tile < tilesX ; ++ tile ) {
-                for ( unsigned int pix = 0 ; pix < this->sizeOfTile ; ++ pix )
+        for ( unsigned int square = 0 ; square < squaresX ; ++ square ) {
+                for ( unsigned int pixel = 0 ; pixel < getSquareSize() ; ++ pixel )
                 {
                         where.drawPixelAt( posX++, posY, color.toAllegroColor() );
                         where.drawPixelAt( posX++, posY++, color.toAllegroColor() );
                 }
         }
 
-        posX--; posY--;
+        -- posX ; -- posY ;
 
-        for ( unsigned int tile = 0 ; tile < tilesY ; ++ tile ) {
-                for ( unsigned int pix = 0 ; pix < this->sizeOfTile ; ++ pix )
+        for ( unsigned int square = 0 ; square < squaresY ; ++ square ) {
+                for ( unsigned int pixel = 0 ; pixel < getSquareSize() ; ++ pixel )
                 {
                         where.drawPixelAt( posX--, posY, color.toAllegroColor() );
                         where.drawPixelAt( posX--, posY++, color.toAllegroColor() );
                 }
         }
 
-        posX = x0 + 1 ;
-        posY = y0 ;
+        posX = origin.first + 1 ;
+        posY = origin.second ;
 
-        for ( unsigned int tile = 0 ; tile < tilesY ; ++ tile ) {
-                for ( unsigned int pix = 0 ; pix < this->sizeOfTile ; ++ pix )
+        for ( unsigned int square = 0 ; square < squaresY ; ++ square ) {
+                for ( unsigned int pixel = 0 ; pixel < getSquareSize() ; ++ pixel )
                 {
                         where.drawPixelAt( posX--, posY, color.toAllegroColor() );
                         where.drawPixelAt( posX--, posY++, color.toAllegroColor() );
                 }
         }
 
-        posX++; posY--;
+        ++ posX ; -- posY ;
 
-        for ( unsigned int tile = 0 ; tile < tilesX ; ++ tile ) {
-                for ( unsigned int pix = 0 ; pix < this->sizeOfTile ; ++ pix )
+        for ( unsigned int square = 0 ; square < squaresX ; ++ square ) {
+                for ( unsigned int pixel = 0 ; pixel < getSquareSize() ; ++ pixel )
                 {
                         where.drawPixelAt( posX++, posY, color.toAllegroColor() );
                         where.drawPixelAt( posX++, posY++, color.toAllegroColor() );
@@ -729,196 +925,200 @@ void Miniature::drawIsoSquare( const allegro::Pict& where, int x0, int y0, unsig
         }
 }
 
-void Miniature::drawIsoTile( const allegro::Pict& where,
-                                int x0, int y0,
-                                int tileX, int tileY,
+void Miniature::drawIsoSquare( const allegro::Pict& where,
+                                std::pair< int, int > origin,
+                                int x, int y,
                                 const Color& color,
                                 bool loX, bool loY, bool hiX, bool hiY )
 {
         if ( color.isFullyTransparent () ) return ;
 
-        int x = 0 ;
-        int y = 0 ;
+        unsigned short oneSquare = getSquareSize() ;
 
-        if ( loX )
-        {
-                x = x0 + ( tileX - tileY ) * ( sizeOfTile << 1 ) ;
-                y = y0 + ( tileY + tileX ) * sizeOfTile ;
+        if ( loX ) {
+                int px = origin.first  + ( x - y ) * ( oneSquare << 1 ) ;
+                int py = origin.second + ( y + x ) * oneSquare ;
 
-                for ( unsigned int pix = 0 ; pix < sizeOfTile ; pix ++ )
-                {
-                        where.drawPixelAt( x++, y, color.toAllegroColor() );
-                        where.drawPixelAt( x++, y++, color.toAllegroColor() );
+                for ( unsigned int pixel = 0 ; pixel < oneSquare ; pixel ++ ) {
+                        where.drawPixelAt( px++, py, color.toAllegroColor() );
+                        where.drawPixelAt( px++, py++, color.toAllegroColor() );
                 }
         }
 
-        if ( loY )
-        {
-                x = x0 + ( tileX - tileY ) * ( sizeOfTile << 1 ) + 1 ;
-                y = y0 + ( tileY + tileX ) * sizeOfTile ;
+        if ( loY ) {
+                int px = origin.first  + ( x - y ) * ( oneSquare << 1 ) + 1 ;
+                int py = origin.second + ( y + x ) * oneSquare ;
 
-                for ( unsigned int pix = 0 ; pix < sizeOfTile ; pix ++ )
-                {
-                        where.drawPixelAt( x--, y, color.toAllegroColor() );
-                        where.drawPixelAt( x--, y++, color.toAllegroColor() );
+                for ( unsigned int pixel = 0 ; pixel < oneSquare ; pixel ++ ) {
+                        where.drawPixelAt( px--, py, color.toAllegroColor() );
+                        where.drawPixelAt( px--, py++, color.toAllegroColor() );
                 }
         }
 
-        if ( hiX )
-        {
-                x = x0 + ( tileX - tileY ) * ( sizeOfTile << 1 ) - ( ( sizeOfTile - 1 ) << 1 ) ;
-                y = y0 + ( tileY + tileX ) * sizeOfTile + ( sizeOfTile - 1 ) ;
+        if ( hiX ) {
+                int px = origin.first  + ( x - y ) * ( oneSquare << 1 ) - ( ( oneSquare - 1 ) << 1 ) ;
+                int py = origin.second + ( y + x ) * oneSquare + ( oneSquare - 1 ) ;
 
-                for ( unsigned int pix = 0 ; pix < sizeOfTile ; pix ++ )
-                {
-                        where.drawPixelAt( x++, y, color.toAllegroColor() );
-                        where.drawPixelAt( x++, y++, color.toAllegroColor() );
+                for ( unsigned int pixel = 0 ; pixel < oneSquare ; pixel ++ ) {
+                        where.drawPixelAt( px++, py, color.toAllegroColor() );
+                        where.drawPixelAt( px++, py++, color.toAllegroColor() );
                 }
         }
 
-        if ( hiY )
-        {
-                x = x0 + ( tileX - tileY ) * ( sizeOfTile << 1 ) + ( ( sizeOfTile - 1 ) << 1 ) + 1 ;
-                y = y0 + ( tileY + tileX ) * sizeOfTile + ( sizeOfTile - 1 ) ;
+        if ( hiY ) {
+                int px = origin.first  + ( x - y ) * ( oneSquare << 1 ) + ( ( oneSquare - 1 ) << 1 ) + 1 ;
+                int py = origin.second + ( y + x ) * oneSquare + ( oneSquare - 1 ) ;
 
-                for ( unsigned int pix = 0 ; pix < sizeOfTile ; pix ++ )
-                {
-                        where.drawPixelAt( x--, y, color.toAllegroColor() );
-                        where.drawPixelAt( x--, y++, color.toAllegroColor() );
+                for ( unsigned int pixel = 0 ; pixel < oneSquare ; pixel ++ ) {
+                        where.drawPixelAt( px--, py, color.toAllegroColor() );
+                        where.drawPixelAt( px--, py++, color.toAllegroColor() );
                 }
         }
 }
 
-void Miniature::fillIsoTile( const allegro::Pict& where, int x0, int y0, int tileX, int tileY, const Color& color )
+void Miniature::fillIsoSquare( const allegro::Pict& where, std::pair< int, int > origin, int x, int y, const Color& color )
 {
         if ( color.isFullyTransparent () ) return ;
 
-        for ( unsigned int piw = 0 ; piw < sizeOfTile ; piw ++ )
-        {
-                int x = x0 + ( tileX - tileY ) * ( sizeOfTile << 1 ) - ( piw << 1 ) ;
-                int y = y0 + ( tileY + tileX ) * sizeOfTile + piw ;
+        unsigned short oneSquare = getSquareSize() ;
 
-                for ( unsigned int pix = 0 ; pix < sizeOfTile ; pix ++ )
+        for ( unsigned int piw = 0 ; piw < oneSquare ; piw ++ )
+        {
+                int px =  origin.first + ( x - y ) * ( oneSquare << 1 ) - ( piw << 1 ) ;
+                int py = origin.second + ( y + x ) * oneSquare + piw ;
+
+                for ( unsigned int pixel = 0 ; pixel < oneSquare ; pixel ++ )
                 {
-                        where.drawPixelAt( x++, y, color.toAllegroColor() );
-                        where.drawPixelAt( x++, y++, color.toAllegroColor() );
+                        where.drawPixelAt( px++, py, color.toAllegroColor() );
+                        where.drawPixelAt( px++, py++, color.toAllegroColor() );
                 }
         }
 }
 
-void Miniature::fillIsoTileInside( const allegro::Pict& where, int x0, int y0, int tileX, int tileY, const Color& color, bool fullFill )
+void Miniature::fillIsoSquareInside( const allegro::Pict& where, std::pair< int, int > origin, int x, int y, const Color& color, bool fullFill )
 {
         if ( color.isFullyTransparent () ) return ;
 
-        if ( sizeOfTile == 2 )
-        {
-                int x = x0 + ( tileX - tileY ) * ( sizeOfTile << 1 ) ;
-                int y = y0 + ( tileY + tileX ) * sizeOfTile + 1 ;
+        unsigned short oneSquare = getSquareSize() ;
 
-                where.drawPixelAt( x++, y, color.toAllegroColor() );
-                where.drawPixelAt( x++, y++, color.toAllegroColor() );
+        if ( oneSquare == 2 ) {
+                int px =  origin.first + ( x - y ) * ( oneSquare << 1 ) ;
+                int py = origin.second + ( y + x ) * oneSquare + 1 ;
+
+                where.drawPixelAt( px, py, color.toAllegroColor() );
+                where.drawPixelAt( px + 1, py, color.toAllegroColor() );
         }
-        else
-        {
-                for ( unsigned int piw = 1 ; piw < ( sizeOfTile - 1 ) ; piw ++ )
+        else {
+                for ( unsigned short piw = 1 ; piw < ( oneSquare - 1 ) ; piw ++ )
                 {
-                        int x = x0 + ( tileX - tileY ) * ( sizeOfTile << 1 ) - ( piw << 1 ) + 2 ;
-                        int y = y0 + ( tileY + tileX ) * sizeOfTile + piw + 1 ;
+                        int px =  origin.first + ( x - y ) * ( oneSquare << 1 ) - ( piw << 1 ) + 2 ;
+                        int py = origin.second + ( y + x ) * oneSquare + piw + 1 ;
 
-                        for ( unsigned int pix = 1 ; pix < ( sizeOfTile - 1 ) ; pix ++ )
+                        for ( unsigned short pixel = 1 ; pixel < ( oneSquare - 1 ) ; pixel ++ )
                         {
-                                if ( fullFill )
-                                {
-                                        where.drawPixelAt( x, y - 1, color.toAllegroColor() );
-                                        where.drawPixelAt( x + 1, y - 1, color.toAllegroColor() );
+                                if ( fullFill ) {
+                                        where.drawPixelAt( px, py - 1, color.toAllegroColor() );
+                                        where.drawPixelAt( px + 1, py - 1, color.toAllegroColor() );
 
-                                        where.drawPixelAt( x, y + 1, color.toAllegroColor() );
-                                        where.drawPixelAt( x + 1, y + 1, color.toAllegroColor() );
+                                        where.drawPixelAt( px, py + 1, color.toAllegroColor() );
+                                        where.drawPixelAt( px + 1, py + 1, color.toAllegroColor() );
 
-                                        where.drawPixelAt( x - 2, y, color.toAllegroColor() );
-                                        where.drawPixelAt( x - 1, y, color.toAllegroColor() );
+                                        where.drawPixelAt( px - 2, py, color.toAllegroColor() );
+                                        where.drawPixelAt( px - 1, py, color.toAllegroColor() );
 
-                                        where.drawPixelAt( x + 2, y, color.toAllegroColor() );
-                                        where.drawPixelAt( x + 3, y, color.toAllegroColor() );
+                                        where.drawPixelAt( px + 2, py, color.toAllegroColor() );
+                                        where.drawPixelAt( px + 3, py, color.toAllegroColor() );
                                 }
 
-                                where.drawPixelAt( x++, y, color.toAllegroColor() );
-                                where.drawPixelAt( x++, y++, color.toAllegroColor() );
+                                where.drawPixelAt( px++, py, color.toAllegroColor() );
+                                where.drawPixelAt( px++, py++, color.toAllegroColor() );
                         }
                 }
         }
 }
 
-std::pair< int, int > Miniature::calculatePositionOfConnectedMiniature( const std::string& where, unsigned short gap )
+void Miniature::setDrawingOffset ( int leftX, int topY )
 {
-        const ConnectedRooms * connections = room.getConnections() ;
-        assert( connections != nilPointer );
+        int plusX = 0 ;
+        int plusY = this->isThereRoomAbove ? ( getSquareSize() << 2 ) : 0 ;
 
-        std::string fileOfConnectedRoom = connections->getConnectedRoomAt( where );
+        this->drawingOffset = std::pair< int, int >( leftX + plusX, topY + plusY ) ;
+}
 
-        if ( fileOfConnectedRoom.empty () ) return this->offset ;
-
-        const Room* connectedRoom = GameMap::getInstance().getOrBuildRoomByFile( fileOfConnectedRoom );
-        assert( connectedRoom != nilPointer );
-
-        int adjacentDifferenceX = 0 ;
-        int adjacentDifferenceY = 0 ;
-
-        int gapX = - 2 + ( gap << 1 ) ;
-        int gapY = - 1 + gap ;
-
-        if ( where == "south" )
-        {
-                Door* southDoor = room.getDoorOn( "south" );
-                assert( southDoor != nilPointer );
-                Door* connectedNorthDoor = connectedRoom->getDoorOn( "north" );
-                if ( connectedNorthDoor == nilPointer ) connectedNorthDoor = connectedRoom->getDoorOn( "northeast" );
-                if ( connectedNorthDoor == nilPointer ) connectedNorthDoor = connectedRoom->getDoorOn( "northwest" );
-                assert( connectedNorthDoor != nilPointer );
-
-                int deltaCellY = southDoor->getCellY() - connectedNorthDoor->getCellY() ;
-                adjacentDifferenceX = ( room.getTilesOnX () + deltaCellY ) * ( sizeOfTile << 1 ) + gapX ;
-                adjacentDifferenceY = ( room.getTilesOnX () + deltaCellY ) * sizeOfTile + gapY ;
-        }
-        else if ( where == "north" )
-        {
-                Door* northDoor = room.getDoorOn( "north" );
-                assert( northDoor != nilPointer );
-                Door* connectedSouthDoor = connectedRoom->getDoorOn( "south" );
-                if ( connectedSouthDoor == nilPointer ) connectedSouthDoor = connectedRoom->getDoorOn( "southeast" );
-                if ( connectedSouthDoor == nilPointer ) connectedSouthDoor = connectedRoom->getDoorOn( "southwest" );
-                assert( connectedSouthDoor != nilPointer );
-
-                int deltaCellY = northDoor->getCellY() - connectedSouthDoor->getCellY() ;
-                adjacentDifferenceX = ( - connectedRoom->getTilesOnX () + deltaCellY ) * ( sizeOfTile << 1 ) - gapX ;
-                adjacentDifferenceY = ( - connectedRoom->getTilesOnX () + deltaCellY ) * sizeOfTile - gapY ;
-        }
-        else if ( where == "east" )
-        {
-                Door* eastDoor = room.getDoorOn( "east" );
-                assert( eastDoor != nilPointer );
-                Door* connectedWestDoor = connectedRoom->getDoorOn( "west" );
-                if ( connectedWestDoor == nilPointer ) connectedWestDoor = connectedRoom->getDoorOn( "westnorth" );
-                if ( connectedWestDoor == nilPointer ) connectedWestDoor = connectedRoom->getDoorOn( "westsouth" );
-                assert( connectedWestDoor != nilPointer );
-
-                int deltaCellX = eastDoor->getCellX() - connectedWestDoor->getCellX() ;
-                adjacentDifferenceX = ( room.getTilesOnY () + deltaCellX ) * ( sizeOfTile << 1 ) + gapX ;
-                adjacentDifferenceY = ( - connectedRoom->getTilesOnY () + deltaCellX ) * sizeOfTile - gapY ;
-        }
-        else if ( where == "west" )
-        {
-                Door* westDoor = room.getDoorOn( "west" );
-                assert( westDoor != nilPointer );
-                Door* connectedEastDoor = connectedRoom->getDoorOn( "east" );
-                if ( connectedEastDoor == nilPointer ) connectedEastDoor = connectedRoom->getDoorOn( "eastnorth" );
-                if ( connectedEastDoor == nilPointer ) connectedEastDoor = connectedRoom->getDoorOn( "eastsouth" );
-                assert( connectedEastDoor != nilPointer );
-
-                int deltaCellX = westDoor->getCellX() - connectedEastDoor->getCellX() ;
-                adjacentDifferenceX = ( - connectedRoom->getTilesOnY () + deltaCellX ) * ( sizeOfTile << 1 ) - gapX ;
-                adjacentDifferenceY = ( room.getTilesOnY () + deltaCellX ) * sizeOfTile + gapY ;
+bool Miniature::connectMiniature ( Miniature * that, const std::string & where, short gap )
+{
+        if ( that == nilPointer ) return false ;
+        if ( this->theImage == nilPointer ) return false ;
+        if ( that->theImage == nilPointer ) {
+        # if defined( DEBUG_MINIATURES ) && DEBUG_MINIATURES
+                std::cerr << "nil image of the miniature to connect to \"" << this->theImage->getName() << "\" in \"" << where << "\"" << std::endl ;
+        # endif
+                return false ;
         }
 
-        return std::pair< int, int >( this->offset.first + adjacentDifferenceX , this->offset.second + adjacentDifferenceY ) ;
+        that->setSquareSize( getSquareSize() ) ;
+
+        /* const ConnectedRooms * connections = this->room.getConnections() ;
+        if ( connections == nilPointer ) return false ;
+        const std::string & fileOfConnectedRoom = connections->getConnectedRoomAt( where );
+        if ( fileOfConnectedRoom.empty () ) return false ; */
+
+        int shiftY = ( getSquareSize() << 1 ) + gap ;
+        int shiftX = shiftY << 1 ;
+
+        std::pair< int, int > doorCornerOfThis, doorCornerOfThat ;
+
+        if ( where == "south" ) {
+                if ( room.getDoorOn( "south" ) == nilPointer ) return false ;
+
+                doorCornerOfThis = this->getSouthDoorEasternCorner() ;
+                doorCornerOfThat = that->getNorthDoorEasternCorner() ;
+        }
+        else
+        if ( where == "north" ) {
+                if ( room.getDoorOn( "north" ) == nilPointer ) return false ;
+
+                doorCornerOfThis = this->getNorthDoorEasternCorner() ;
+                doorCornerOfThat = that->getSouthDoorEasternCorner() ;
+
+                shiftX = - shiftX ;
+                shiftY = - shiftY ;
+        }
+        else
+        if ( where == "east" ) {
+                if ( room.getDoorOn( "east" ) == nilPointer ) return false ;
+
+                doorCornerOfThis = this->getEastDoorNorthernCorner() ;
+                doorCornerOfThat = that->getWestDoorNorthernCorner() ;
+
+                shiftY = - shiftY ;
+        }
+        else
+        if ( where == "west" ) {
+                if ( room.getDoorOn( "west" ) == nilPointer ) return false ;
+
+                doorCornerOfThis = this->getWestDoorNorthernCorner() ;
+                doorCornerOfThat = that->getEastDoorNorthernCorner() ;
+
+                shiftX = - shiftX ;
+        }
+        else {
+        # if defined( DEBUG_MINIATURES ) && DEBUG_MINIATURES
+                std::cout << ":(( don’t yet know how to connect miniature \"" << this->theImage->getName() << "\" on \"" << where << "\"" << std::endl ;
+        # endif
+                return false ;
+        }
+
+        int adjacentDifferenceX = doorCornerOfThis.first - doorCornerOfThat.first ;
+        int adjacentDifferenceY = doorCornerOfThis.second - doorCornerOfThat.second ;
+
+        that->setDrawingOffset( this->drawingOffset.first + adjacentDifferenceX + shiftX, this->drawingOffset.second + adjacentDifferenceY + shiftY ) ;
+
+# if defined( DEBUG_MINIATURES ) && DEBUG_MINIATURES
+        std::cout << "\"" << this->theImage->getName() << "\" is connected to \""
+                                << that->theImage->getName() << "\" in \"" << where << "\""
+                                << std::endl ;
+# endif
+
+        return true ;
 }

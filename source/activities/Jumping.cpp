@@ -2,11 +2,12 @@
 #include "Jumping.hpp"
 
 #include "AvatarItem.hpp"
-#include "FreeItem.hpp"
 #include "DescribedItem.hpp"
+#include "FreeItem.hpp"
+#include "GameManager.hpp"
 #include "Mediator.hpp"
 #include "PropagateActivity.hpp"
-#include "GameManager.hpp"
+#include "Volatile.hpp"
 
 
 namespace activities
@@ -39,7 +40,7 @@ bool Jumping::jump( behaviors::Behavior & behavior, unsigned int jumpPhase, cons
                 if ( deltaZ < 0 ) deltaZ = 0;
                 else deltaZ = 2;
 
-                behavior.setCurrentActivity( activities::Activity::Falling );
+                behavior.setCurrentActivity( activities::Activity::Falling, Motion2D::rest() );
         }
 
         // let’s move up
@@ -63,7 +64,7 @@ bool Jumping::jump( behaviors::Behavior & behavior, unsigned int jumpPhase, cons
 
                                 if ( item->isMortal() ) {
                                         // a lethal thing is above
-                                        character.getBehavior()->setCurrentActivity( activities::Activity::MetLethalItem );
+                                        character.getBehavior()->setCurrentActivity( activities::Activity::MetLethalItem, Motion2D::rest() );
                                 }
                                 else {  // a harmless free item
                                         if ( item->whichItemClass() == "free item" || item->whichItemClass() == "avatar item" )
@@ -102,7 +103,7 @@ bool Jumping::jump( behaviors::Behavior & behavior, unsigned int jumpPhase, cons
 
         // end jump when it’s the last phase
         if ( ( jumpPhase + 1 ) >= jumpVector.size() )
-                behavior.setCurrentActivity( activities::Activity::Falling );
+                behavior.setCurrentActivity( activities::Activity::Falling, Motion2D::rest() );
 
         return jumped ;
 }
@@ -113,13 +114,13 @@ void Jumping::lift( FreeItem & sender, DescribedItem & item, int z )
         if ( behavior != nilPointer )
         {
                 // when item is volatile
-                if ( behavior->getNameOfBehavior () == "behavior of disappearance on touch" ||
-                                behavior->getNameOfBehavior () == "behavior of bonus" )
+                if ( behavior->getNameOfBehavior() == behaviors::Volatile::on_contact ||
+                                behavior->getNameOfBehavior() == "behavior of bonus" )
                 {
                         behavior->changeActivityDueTo( activities::Activity::PushedUp, DescribedItemPtr( &sender ) );
                 }
                 // raise if the item isn’t an elevator
-                else if ( behavior->getNameOfBehavior () != "behavior of elevator" )
+                else if ( behavior->getNameOfBehavior() != "behavior of elevator" )
                 {
                         // is there something above
                         if ( ! item.addToZ( z ) )

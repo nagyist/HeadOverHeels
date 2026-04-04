@@ -1,6 +1,6 @@
 // The free and open source remake of Head over Heels
 //
-// Copyright © 2025 Douglas Mencken dougmencken@gmail.com
+// Copyright © 2026 Douglas Mencken dougmencken@gmail.com
 // Copyright © 2008 Jorge Rodríguez Santos
 // Original game by Jon Ritman and Bernie Drummond
 //
@@ -33,6 +33,19 @@ public :
         virtual ~Volatile( ) {}
 
         virtual bool update () ;
+
+        virtual void vanish ()
+        {
+                Behavior::setCurrentActivity( activities::Activity::Vanishing, Motion2D::rest() );
+        }
+
+        // string constants found in room description files
+
+        static const std::string on_contact ; // "vanishing on contact"
+        static const std::string when_above ; // "vanishing when some free dude is above"
+        static const std::string when_above_slower ; // "slowly vanishing when some free dude is above"
+        static const std::string as_Head_appears ; // "vanishing as soon as Head appears"
+        static const std::string after_a_while ; // "vanishing after a while"
 
 private :
 

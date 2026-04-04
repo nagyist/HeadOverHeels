@@ -1,6 +1,6 @@
 <room scenery="safari">
-    <xTiles>2</xTiles>
-    <yTiles>18</yTiles>
+    <cells-x>2</cells-x>
+    <cells-y>18</cells-y>
     <color>magenta</color>
     <floorKind>mortal</floorKind>
     <walls>
@@ -92,17 +92,17 @@
         </item>
         <item x="0" y="2" z="0">
             <kind>brick2</kind>
-            <behavior>behavior of disappearance on jump into</behavior>
+            <behavior>vanishing when some free dude is above</behavior>
             <class>griditem</class>
         </item>
         <item x="0" y="3" z="0">
             <kind>brick2</kind>
-            <behavior>behavior of disappearance on jump into</behavior>
+            <behavior>vanishing when some free dude is above</behavior>
             <class>griditem</class>
         </item>
         <item x="0" y="4" z="0">
             <kind>brick2</kind>
-            <behavior>behavior of disappearance on jump into</behavior>
+            <behavior>vanishing when some free dude is above</behavior>
             <class>griditem</class>
         </item>
         <item x="0" y="5" z="0">
@@ -111,7 +111,7 @@
         </item>
         <item x="0" y="6" z="0">
             <kind>brick2</kind>
-            <behavior>behavior of disappearance on jump into</behavior>
+            <behavior>vanishing when some free dude is above</behavior>
             <class>griditem</class>
         </item>
         <item x="0" y="7" z="0">
@@ -165,7 +165,6 @@
         </item>
         <item x="0" y="17" z="-1">
             <kind>safari-door-west</kind>
-            <where>west</where>
             <class>door</class>
         </item>
     </items>

@@ -61,7 +61,7 @@ void gui::CreateGraphicsAreaSizeMenu::act ()
 
         slideToPickScreenSize.setKeyHandler( this );
 
-        gui::GuiManager::getInstance().changeSlide( getNameOfAction(), false );
+        gui::GuiManager::getInstance().changeToSlideFor( getNameOfAction(), false );
 }
 
 void gui::CreateGraphicsAreaSizeMenu::handleKey ( const std::string & theKey )
@@ -122,10 +122,10 @@ void gui::CreateGraphicsAreaSizeMenu::pickCustomSize ()
 
         std::string key ;
         do {
-                if ( customSizeBlinkTimer.getValue() > 1.5 )
+                if ( customSizeBlinkTimer.get() > 1.5 )
                         customSizeBlinkTimer.go () ;
 
-                if ( customSizeBlinkTimer.getValue() > .9 /* 0.9 to 1.5 */ ) {
+                if ( customSizeBlinkTimer.get() > .9 /* 0.9 to 1.5 */ ) {
                         if ( applyingCustomSize )
                                 this->customSize->setText(
                                         customSizeText + " "

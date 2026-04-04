@@ -1,6 +1,6 @@
 <room scenery="safari">
-    <xTiles>2</xTiles>
-    <yTiles>10</yTiles>
+    <cells-x>2</cells-x>
+    <cells-y>10</cells-y>
     <color>white.reduced</color>
     <floorKind>plain</floorKind>
     <walls>
@@ -74,7 +74,6 @@
         </item>
         <item x="0" y="9" z="-1">
             <kind>safari-door-west</kind>
-            <where>west</where>
             <class>door</class>
         </item>
     </items>

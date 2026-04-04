@@ -4,30 +4,34 @@
 #include "ItemDescriptions.hpp"
 #include "Mediator.hpp"
 #include "PoolOfPictures.hpp"
-#include "MayNotBePossible.hpp"
+
+#include "UnlikelyToHappenException.hpp"
+#include "NoSuchPictureException.hpp"
 
 #include <sstream>
 
+#ifdef DEBUG
+#  define SAVE_ITEM_FRAMES      0
+#endif
 
-void DescribedItem::metamorphInto( const std::string & newKind, const std::string & initiatedBy )
+
+void DescribedItem::metamorphInto( const std::string & newKind, const std::string & causedBy )
 {
+        std::cout << "metamorphosis of item \"" << getUniqueName()
+                        << "\" into \"" << newKind
+                        << "\" caused by \"" << causedBy << "\"" << std::endl ;
+
         const DescriptionOfItem * description = ItemDescriptions::descriptions().getDescriptionByKind( newKind );
         if ( description == nilPointer ) {
-                std::cerr << "item \"" << getUniqueName() << "\" doesn’t metamorph"
-                                << " to the non-existent kind \"" << newKind
-                                << "\" initiated by \"" << initiatedBy << "\"" << std::endl ;
+                std::cerr << "item \"" << getUniqueName() << "\" can’t metamorph"
+                                << " into a non-existent kind \"" << newKind << "\"" << std::endl ;
                 return ;
         }
 
         this->descriptionOfItem = description ;
 
-        std::cout << "metamorphosis of item \"" << getUniqueName()
-                        << "\" into \"" << getDescriptionOfItem().getKind ()
-                        << "\" initiated by \"" << initiatedBy << "\"" << std::endl ;
-
         readGraphicsOfItem ();
-
-        setupAnimation () ;
+        resetAnimation () ;
 }
 
 bool DescribedItem::canAdvanceTo( int dx, int dy, int dz )
@@ -49,21 +53,21 @@ bool DescribedItem::canAdvanceTo( int dx, int dy, int dz )
         setZ( originalZ + dz );
 
         // look for collisions with walls
-        if ( this->getX() < mediator.getRoom()->getLimitAt( "north" ) ) {
+        if ( this->getX() < mediator.getRoom().getLimitAt( "north" ) ) {
                 mediator.addCollisionWith( "some segment of the north wall" );
         }
-        else if ( this->getX() + this->getWidthX() > mediator.getRoom()->getLimitAt( "south" ) ) {
+        else if ( this->getX() + this->getWidthX() > mediator.getRoom().getLimitAt( "south" ) ) {
                 mediator.addCollisionWith( "some segment of the south wall" );
         }
-        if ( this->getY() >= mediator.getRoom()->getLimitAt( "west" ) ) {
+        if ( this->getY() >= mediator.getRoom().getLimitAt( "west" ) ) {
                 mediator.addCollisionWith( "some segment of the west wall" );
         }
-        else if ( this->getY() - this->getWidthY() + 1 < mediator.getRoom()->getLimitAt( "east" ) ) {
+        else if ( this->getY() - this->getWidthY() + 1 < mediator.getRoom().getLimitAt( "east" ) ) {
                 mediator.addCollisionWith( "some segment of the east wall" );
         }
 
         // look for a collision with the floor
-        if ( this->getZ() < 0 && mediator.getRoom()->hasFloor() ) {
+        if ( this->getZ() < 0 && mediator.getRoom().hasFloor() ) {
                 mediator.addCollisionWith( "some tile of floor" );
         }
 
@@ -98,12 +102,13 @@ void DescribedItem::freshProcessedImage()
         this->processedImage->setName( "processed " + getCurrentRawImage().getName() );
 }
 
-void DescribedItem::animate()
+/* AnimatedItem::animate () */
+void DescribedItem::animate ()
 {
-        if ( ! isAnimated () ) return ;
+        if ( ! isAnimated() ) return ;
 
         // is it time to change frame
-        if ( this->animationTimer.getValue() > getDescriptionOfItem().getDelayBetweenFrames() )
+        if ( this->animationTimer.get() > getDescriptionOfItem().getDelayBetweenFrames() )
         {
                 unsigned int newFrame = getCurrentFrame() ;
 
@@ -117,12 +122,12 @@ void DescribedItem::animate()
                 else // backwards motion
                 {
                         if ( isAnimationFinished() )
-                                newFrame = firstFrame() + getDescriptionOfItem().howManyFramesPerOrientation() - 1 ;
+                                newFrame = lastFrame() ;
                         else
                                 -- newFrame ;
                 }
 
-                changeFrame( newFrame );
+                changeFrameInTheCurrentSequence( newFrame );
 
                 this->animationTimer.go() ; // reset the timer
         }
@@ -133,58 +138,97 @@ void DescribedItem::readGraphicsOfItem ()
 {
         clearFrames ();
 
-        if ( ! getDescriptionOfItem().getNameOfPicturesFile().empty() && ! getDescriptionOfItem().isPartOfDoor() ) {
-                createFrames() ;
+        const DescriptionOfItem & description = getDescriptionOfItem() ;
 
-                if ( getDescriptionOfItem().getWidthOfShadow() > 0 && getDescriptionOfItem().getHeightOfShadow() > 0 )
-                        createShadowFrames() ;
+        if ( ! description.isPartOfDoor() && ! description.getNameOfFramesFile().empty() ) {
+                makeFrames() ;
+
+                if ( description.getWidthOfShadow() > 0 && description.getHeightOfShadow() > 0 )
+                        makeShadowFrames() ;
         }
 
-        size_t howManyFrames = howManyFramesAtAll() ;
+        checkFrames() ;
+}
+
+void DescribedItem::checkFrames ()
+{
+        const DescriptionOfItem & description = getDescriptionOfItem() ;
+
+        unsigned int framesPerOrientation = howManyFramesInTheCurrentSequence() ;
+
+        if ( ! description.isPartOfDoor() && getKind().find( "invisible" ) == std::string::npos ) {
+                if ( framesPerOrientation != description.howManyFramesPerOrientation() )
+                        throw UnlikelyToHappenException( "the current sequence for item \"" + getKind()
+                                                + "\" has more or less frames (" + util::number2string( framesPerOrientation )
+                                                + ") than the number of frames per each orientation ("
+                                                + util::number2string( description.howManyFramesPerOrientation() ) + ")" );
+        } else if ( description.isPartOfDoor() ) {
+                if ( framesPerOrientation != 0 ) // images of door lintel and jambs are cut out from the door picture
+                                           // thus no frames are read from file
+                        throw UnlikelyToHappenException( "the number of frames (" + util::number2string( framesPerOrientation )
+                                                + ") for a door part \"" + getKind() + "\" is not zero" );
+        } else if ( getKind().find( "invisible" ) != std::string::npos ) {
+                if ( framesPerOrientation != 0 ) // invisible items have no pictures
+                        throw UnlikelyToHappenException( "the number of frames (" + util::number2string( framesPerOrientation )
+                                                + ") for invisible item \"" + getKind() + "\" is not zero" );
+        }
+
+        size_t soManyFrames = ( framesPerOrientation * description.howManyOrientations() ) + description.howManyExtraFrames() ;
 
         std::ostringstream readOrAbsent ;
         readOrAbsent << "graphics for item \"" << getUniqueName() << "\" " ;
         if ( getKind() != getOriginalKind() ) readOrAbsent << "(\"" << getKind() << "\") " ;
-        if ( howManyFrames > 0 )
-                readOrAbsent << "consisting of " << howManyFrames << " frame" << ( howManyFrames == 1 ? " " : "s " ) << "were read" ;
+        if ( soManyFrames > 0 )
+                readOrAbsent << "consisting of " << soManyFrames << " frame" << ( soManyFrames == 1 ? " " : "s " ) << "were read" ;
+        else
+        if ( description.isPartOfDoor() )
+                readOrAbsent << "will be cut out from the door picture" ;
         else
                 readOrAbsent << "are absent" ;
 
-        readOrAbsent << ", the current frame sequence is \"" << getCurrentFrameSequence() << "\"" ;
         std::cout << readOrAbsent.str() << std::endl ;
 }
 
-#ifdef DEBUG
-#  define SAVE_ITEM_FRAMES      0
-#endif
+NamedPicture & DescribedItem::getNthShadowIn ( const std::string & sequence, unsigned int n ) const /* throws NoSuchPictureException */
+{
+        std::map< std::string, std::vector< NamedPicturePtr > >::const_iterator it = this->shadows.begin() ;
+        for ( ; it != this->shadows.end() ; ++ it )
+                if ( it->first == sequence && n < it->second.size() )
+                        return *( it->second[ n ] );
+
+        std::string message = "there’s no " + util::toStringWithOrdinalSuffix( n ) + " shadow in \"" + sequence + "\" for \"" + getUniqueName() + "\"" ;
+        std::cerr << message << std::endl ;
+        throw NoSuchPictureException( message );
+}
 
 /* private */
-void DescribedItem::createFrames ()
+void DescribedItem::makeFrames ()
 {
         const DescriptionOfItem & description = getDescriptionOfItem() ;
 
-        if ( description.getWidthOfFrame() == 0 || description.getHeightOfFrame() == 0 )
-                throw MayNotBePossible( "zero width or height of frame for item \"" + getKind() + "\"" );
-        if ( description.getNameOfPicturesFile().empty() )
-                throw MayNotBePossible( "empty file name with graphics for item \"" + getKind() + "\"" );
+        const unsigned int frameWidth = description.getWidthOfFrame() ;
+        const unsigned int frameHeight = description.getHeightOfFrame() ;
+        const std::string & framesFile = description.getNameOfFramesFile() ;
 
-        PicturePtr picture = PoolOfPictures::getPoolOfPictures().getOrLoadAndGetOrMakeAndGet(
-                                        description.getNameOfPicturesFile(),
-                                                description.getWidthOfFrame(), description.getHeightOfFrame() );
+        if ( frameWidth == 0 || frameHeight == 0 )
+                throw UnlikelyToHappenException( "zero frame width or height for item \"" + getKind() + "\"" );
+        if ( framesFile.empty() )
+                throw UnlikelyToHappenException( "empty file name with frames for item \"" + getKind() + "\"" );
 
-        // decompose the image into frames
+        unsigned int framesAtAll = ( description.howManyFramesPerOrientation() * description.howManyOrientations() ) + description.howManyExtraFrames() ;
+        // where there’s no such image file
+        // then a new image with the dimensions of ( frame width * frames at all, frame height ) and filled with the transparency grid will be made
+        PicturePtr allTheFrames = PoolOfPictures::getPoolOfPictures().getOrLoadAndGetOrMakeAndGet( framesFile, frameWidth * framesAtAll, frameHeight );
+
+        // cut the image into frames
 
         std::vector< Picture* > rawFrames;
 
-        for ( unsigned int y = 0; y < picture->getHeight(); y += description.getHeightOfFrame() ) {
-                for ( unsigned int x = 0; x < picture->getWidth(); x += description.getWidthOfFrame() )
+        for ( unsigned int y = 0; y < allTheFrames->getHeight(); y += frameHeight ) {
+                for ( unsigned int x = 0; x < allTheFrames->getWidth(); x += frameWidth )
                 {
-                        Picture* rawFrame = new Picture( description.getWidthOfFrame(), description.getHeightOfFrame() );
-                        allegro::bitBlit( picture->getAllegroPict(), rawFrame->getAllegroPict(), x, y, 0, 0, rawFrame->getWidth(), rawFrame->getHeight() );
-                        rawFrame->setName( description.getKind () + " " + util::toStringWithOrdinalSuffix( rawFrames.size() ) + " raw frame" );
-                # if  defined( SAVE_ITEM_FRAMES )  &&  SAVE_ITEM_FRAMES
-                        rawFrame->saveAsPNG( ospaths::homePath() );
-                # endif
+                        Picture* rawFrame = new Picture( frameWidth, frameHeight );
+                        allegro::bitBlit( allTheFrames->getAllegroPict(), rawFrame->getAllegroPict(), x, y, 0, 0, rawFrame->getWidth(), rawFrame->getHeight() );
                         rawFrames.push_back( rawFrame );
                 }
         }
@@ -199,16 +243,16 @@ void DescribedItem::createFrames ()
         for ( unsigned int o = 0 ; o < howManyOrientations ; o ++ ) {
                 for ( unsigned int f = 0 ; f < description.howManyFramesPerOrientation() ; f ++ )
                 {
-                        Picture * animationFrame = new Picture( * rawFrames[ ( o * rawRow ) + description.getFrameAt( f ) ] );
-                        animationFrame->setName( description.getKind () + " " +
-                                                        "\"" + orientations[ o ] + "\" orientation " +
-                                                        util::toStringWithOrdinalSuffix( f ) + " frame" );
+                        NamedPicture * frame = new NamedPicture( * rawFrames[ ( o * rawRow ) + description.getFrameAt( f ) ] );
+                        frame->setName( description.getKind () + " "
+                                                + "\"" + orientations[ o ] + "\" orientation "
+                                                + util::toStringWithOrdinalSuffix( f ) + " frame" );
 
                 # if  defined( SAVE_ITEM_FRAMES )  &&  SAVE_ITEM_FRAMES
-                        animationFrame->saveAsPNG( ospaths::homePath() );
+                        frame->saveAsPNG( ospaths::homePath() );
                 # endif
 
-                        addFrameTo( orientations[ o ], animationFrame );
+                        addFrameTo( orientations[ o ], frame );
                 }
         }
 
@@ -216,7 +260,7 @@ void DescribedItem::createFrames ()
 
         for ( unsigned int extra = 0 ; extra < description.howManyExtraFrames() ; extra ++ )
         {
-                Picture * extraFrame = new Picture( * rawFrames[ extra + ( rawRow * howManyOrientations ) ] );
+                NamedPicture * extraFrame = new NamedPicture( * rawFrames[ extra + ( rawRow * howManyOrientations ) ] );
                 extraFrame->setName( description.getKind () + " " + util::toStringWithOrdinalSuffix( extra ) + " extra frame" );
         # if  defined( SAVE_ITEM_FRAMES )  &&  SAVE_ITEM_FRAMES
                 extraFrame->saveAsPNG( ospaths::homePath() );
@@ -228,32 +272,30 @@ void DescribedItem::createFrames ()
 }
 
 /* private */
-void DescribedItem::createShadowFrames ()
+void DescribedItem::makeShadowFrames ()
 {
         const DescriptionOfItem & description = getDescriptionOfItem() ;
 
-        if ( description.getWidthOfShadow() == 0 || description.getHeightOfShadow() == 0 )
-                throw MayNotBePossible( "zero width or height of shadow for item \"" + getKind() + "\"" );
-        if ( description.getNameOfShadowsFile().empty() )
-                throw MayNotBePossible( "empty file name with graphics of shadow for item \"" + getKind() + "\"" );
+        const unsigned int shadowWidth = description.getWidthOfShadow() ;
+        const unsigned int shadowHeight = description.getHeightOfShadow() ;
+        const std::string & shadowsFile = description.getNameOfShadowsFile() ;
 
-        PicturePtr picture = PoolOfPictures::getPoolOfPictures().getOrLoadAndGetOrMakeAndGet(
-                                        description.getNameOfShadowsFile(),
-                                                description.getWidthOfShadow(), description.getHeightOfShadow() );
+        if ( shadowWidth == 0 || shadowHeight == 0 )
+                throw UnlikelyToHappenException( "zero width or height of shadow for item \"" + getKind() + "\"" );
+        if ( shadowsFile.empty() )
+                throw UnlikelyToHappenException( "empty file name with shadows for item \"" + getKind() + "\"" );
 
-        // decompose the image of shadow into frames
+        PicturePtr allTheShadows = PoolOfPictures::getPoolOfPictures().getOrLoadAndGetOrMakeAndGet( shadowsFile, shadowWidth, shadowHeight );
+
+        // cut the image of shadow into frames
 
         std::vector< Picture* > rawShadows;
 
-        for ( unsigned int y = 0; y < picture->getHeight(); y += description.getHeightOfShadow() ) {
-                for ( unsigned int x = 0; x < picture->getWidth(); x += description.getWidthOfShadow() )
+        for ( unsigned int y = 0; y < allTheShadows->getHeight(); y += shadowHeight ) {
+                for ( unsigned int x = 0; x < allTheShadows->getWidth(); x += shadowWidth )
                 {
-                        Picture* rawShadow = new Picture( description.getWidthOfShadow(), description.getHeightOfShadow() );
-                        allegro::bitBlit( picture->getAllegroPict(), rawShadow->getAllegroPict(), x, y, 0, 0, rawShadow->getWidth(), rawShadow->getHeight() );
-                        rawShadow->setName( description.getKind () + " " + util::toStringWithOrdinalSuffix( rawShadows.size() ) + " raw shadow" );
-                # if  defined( SAVE_ITEM_FRAMES )  &&  SAVE_ITEM_FRAMES
-                        rawShadow->saveAsPNG( ospaths::homePath() );
-                # endif
+                        Picture* rawShadow = new Picture( shadowWidth, shadowHeight );
+                        allegro::bitBlit( allTheShadows->getAllegroPict(), rawShadow->getAllegroPict(), x, y, 0, 0, rawShadow->getWidth(), rawShadow->getHeight() );
                         rawShadows.push_back( rawShadow );
                 }
         }
@@ -268,24 +310,24 @@ void DescribedItem::createShadowFrames ()
         for ( unsigned int o = 0 ; o < howManyOrientations ; o ++ ) {
                 for ( unsigned int f = 0 ; f < description.howManyFramesPerOrientation() ; f ++ )
                 {
-                        Picture * shadowFrame = new Picture( * rawShadows[ ( o * rawRow ) + description.getFrameAt( f ) ] );
-                        shadowFrame->setName( description.getKind () + " " +
-                                                "\"" + orientations[ o ] + "\" orientation " +
-                                                util::toStringWithOrdinalSuffix( f ) + " shadow" );
+                        NamedPicture * shadow = new NamedPicture( * rawShadows[ ( o * rawRow ) + description.getFrameAt( f ) ] );
+                        shadow->setName( description.getKind () + " "
+                                                + "\"" + orientations[ o ] + "\" orientation "
+                                                + util::toStringWithOrdinalSuffix( f ) + " shadow" );
 
                 # if  defined( SAVE_ITEM_FRAMES )  &&  SAVE_ITEM_FRAMES
-                        shadowFrame->saveAsPNG( ospaths::homePath() );
+                        shadow->saveAsPNG( ospaths::homePath() );
                 # endif
 
-                        addFrameOfShadowTo( orientations[ o ], shadowFrame );
+                        addFrameOfShadowTo( orientations[ o ], shadow );
                 }
         }
 
-        // add extra shadow frames, if any
+        // add extra frames of shadow, if any
 
         for ( unsigned int extra = 0 ; extra < description.howManyExtraFrames() ; extra ++ )
         {
-                Picture * extraShadow = new Picture( * rawShadows[ extra + ( rawRow * howManyOrientations ) ] );
+                NamedPicture * extraShadow = new NamedPicture( * rawShadows[ extra + ( rawRow * howManyOrientations ) ] );
                 extraShadow->setName( description.getKind () + " " + util::toStringWithOrdinalSuffix( extra ) + " extra shadow" );
         # if  defined( SAVE_ITEM_FRAMES )  &&  SAVE_ITEM_FRAMES
                 extraShadow->saveAsPNG( ospaths::homePath() );

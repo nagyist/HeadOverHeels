@@ -1,6 +1,6 @@
 <room scenery="blacktooth">
-    <xTiles>9</xTiles>
-    <yTiles>9</yTiles>
+    <cells-x>9</cells-x>
+    <cells-y>9</cells-y>
     <color>white</color>
     <floorKind>plain</floorKind>
     <walls>
@@ -149,7 +149,7 @@
             <class>freeitem</class>
         </item>
         <item x="8" y="0" z="3">
-            <kind>charles-robot</kind>
+            <kind>charles-dalek</kind>
             <orientation>south</orientation>
             <behavior>behavior of remotely controlled one</behavior>
             <class>freeitem</class>
@@ -181,7 +181,6 @@
         </item>
         <item x="4" y="8" z="-1">
             <kind>blacktooth-door-west</kind>
-            <where>west</where>
             <class>door</class>
         </item>
     </items>

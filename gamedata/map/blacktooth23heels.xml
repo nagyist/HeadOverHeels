@@ -1,6 +1,6 @@
 <room scenery="jail">
-    <xTiles>9</xTiles>
-    <yTiles>8</yTiles>
+    <cells-x>9</cells-x>
+    <cells-y>8</cells-y>
     <color>cyan</color>
     <floorKind>plain</floorKind>
     <walls>
@@ -239,7 +239,6 @@
         </item>
         <item x="0" y="3" z="-1">
             <kind>jail-door-north</kind>
-            <where>north</where>
             <class>door</class>
         </item>
     </items>

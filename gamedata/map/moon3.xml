@@ -1,6 +1,6 @@
 <room scenery="moon">
-    <xTiles>8</xTiles>
-    <yTiles>10</yTiles>
+    <cells-x>8</cells-x>
+    <cells-y>10</cells-y>
     <color>white</color>
     <floorKind>mortal</floorKind>
     <walls>
@@ -135,13 +135,13 @@
             <class>griditem</class>
         </item>
         <item x="0" y="1" z="1">
-            <kind>charles-robot</kind>
+            <kind>charles-dalek</kind>
             <orientation>south</orientation>
             <behavior>behavior of remotely controlled one</behavior>
             <class>freeitem</class>
         </item>
         <item x="3" y="1" z="0">
-            <kind>trampoline</kind>
+            <kind>spring-stool</kind>
             <behavior>behavior of spring stool</behavior>
             <class>freeitem</class>
         </item>
@@ -178,7 +178,6 @@
         </item>
         <item x="3" y="9" z="-1">
             <kind>moon-door-west</kind>
-            <where>west</where>
             <class>door</class>
         </item>
     </items>

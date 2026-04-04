@@ -1,6 +1,6 @@
 <room scenery="penitentiary">
-    <xTiles>10</xTiles>
-    <yTiles>9</yTiles>
+    <cells-x>10</cells-x>
+    <cells-y>9</cells-y>
     <color>white</color>
     <floorKind>plain</floorKind>
     <walls>
@@ -85,19 +85,19 @@
         <item x="4" y="7" z="2">
             <kind>puppy</kind>
             <orientation>west</orientation>
-            <behavior>behavior of disappearance as soon as Head appears</behavior>
+            <behavior>vanishing as soon as Head appears</behavior>
             <class>griditem</class>
         </item>
         <item x="5" y="7" z="1">
             <kind>puppy</kind>
             <orientation>west</orientation>
-            <behavior>behavior of disappearance as soon as Head appears</behavior>
+            <behavior>vanishing as soon as Head appears</behavior>
             <class>griditem</class>
         </item>
         <item x="6" y="7" z="0">
             <kind>puppy</kind>
             <orientation>west</orientation>
-            <behavior>behavior of disappearance as soon as Head appears</behavior>
+            <behavior>vanishing as soon as Head appears</behavior>
             <class>griditem</class>
         </item>
         <item x="4" y="8" z="3">
@@ -110,17 +110,14 @@
         </item>
         <item x="0" y="3" z="-1">
             <kind>penitentiary-door-north</kind>
-            <where>north</where>
             <class>door</class>
         </item>
         <item x="9" y="3" z="-1">
             <kind>penitentiary-door-south</kind>
-            <where>south</where>
             <class>door</class>
         </item>
         <item x="4" y="8" z="-1">
             <kind>penitentiary-door-west</kind>
-            <where>west</where>
             <class>door</class>
         </item>
     </items>

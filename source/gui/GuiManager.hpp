@@ -1,6 +1,6 @@
 // The free and open source remake of Head over Heels
 //
-// Copyright © 2025 Douglas Mencken dougmencken@gmail.com
+// Copyright © 2026 Douglas Mencken dougmencken@gmail.com
 // Copyright © 2008 Jorge Rodríguez Santos
 // Original game by Jon Ritman and Bernie Drummond
 //
@@ -41,7 +41,7 @@ public:
 
         static GuiManager & getInstance () ;
 
-        void firstMenu () ;
+        void theVeryFirstMenu () ;
 
         /**
          * Draw the user interface and handle keys
@@ -49,7 +49,7 @@ public:
         void loop () ;
 
         void changeSlide ( Slide * newSlide, bool dive /* it becomes rightToLeft for barWipeHorizontally */ = false ) ;
-        void changeSlide ( const std::string & forAction, bool dive = false ) ;
+        void changeToSlideFor ( const std::string & forAction, bool dive = false ) ;
 
         void setSlideForAction( Slide * theSlide, const std::string & nameOfAction ) ;
 

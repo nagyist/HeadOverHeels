@@ -55,8 +55,10 @@ headoverheels_SOURCES = main.cpp \
 			ospaths.cpp \
 			ospaths.hpp \
 			version.hpp \
-			MayNotBePossible.hpp \
+			UnlikelyToHappenException.hpp \
+			NoSuchThingException.hpp \
 			NoSuchPictureException.hpp \
+			NoSuchSlideException.hpp \
 			UnicodeUtilities.hpp \
 			WrappersAllegro.cpp \
 			WrappersAllegro.hpp \
@@ -70,6 +72,7 @@ headoverheels_SOURCES = main.cpp \
 			FlickeringColor.hpp \
 			Picture.cpp \
 			Picture.hpp \
+			NamedPicture.hpp \
 			PoolOfPictures.cpp \
 			PoolOfPictures.hpp \
 			Drawable.hpp \
@@ -116,6 +119,8 @@ headoverheels_SOURCES = main.cpp \
 			Miniature.cpp \
 			Miniature.hpp \
 			NamedMiniatures.hpp \
+			Automap.cpp \
+			Automap.hpp \
 			Isomot.cpp \
 			Isomot.hpp \
 			DescriptionOfItem.cpp \
@@ -176,14 +181,14 @@ headoverheels_SOURCES = main.cpp \
 			behaviors/RemoteControl.hpp \
 			behaviors/Sink.cpp \
 			behaviors/Sink.hpp \
+			behaviors/SpringStool.cpp \
+			behaviors/SpringStool.hpp \
 			behaviors/Switch.cpp \
 			behaviors/Switch.hpp \
 			behaviors/Teleport.cpp \
 			behaviors/Teleport.hpp \
 			behaviors/ThereAndBack.cpp \
 			behaviors/ThereAndBack.hpp \
-			behaviors/Trampoline.cpp \
-			behaviors/Trampoline.hpp \
 			behaviors/Turn.cpp \
 			behaviors/Turn.hpp \
 			behaviors/Volatile.cpp \
@@ -202,7 +207,6 @@ headoverheels_SOURCES = main.cpp \
 			gui/GuiManager.hpp \
 			gui/KeyHandler.hpp \
 			gui/Widget.hpp \
-			gui/PictureWidget.cpp \
 			gui/PictureWidget.hpp \
 			gui/AnimatedPictureWidget.cpp \
 			gui/AnimatedPictureWidget.hpp \

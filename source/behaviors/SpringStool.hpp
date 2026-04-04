@@ -1,6 +1,6 @@
 // The free and open source remake of Head over Heels
 //
-// Copyright © 2025 Douglas Mencken dougmencken@gmail.com
+// Copyright © 2026 Douglas Mencken dougmencken@gmail.com
 // Copyright © 2008 Jorge Rodríguez Santos
 // Original game by Jon Ritman and Bernie Drummond
 //
@@ -8,8 +8,8 @@
 // You may redistribute it and~or modify it under the terms of the GNU General Public License
 // either version 3 of the License or at your option any later version
 
-#ifndef Trampoline_hpp_
-#define Trampoline_hpp_
+#ifndef SpringStool_hpp_
+#define SpringStool_hpp_
 
 #include "Behavior.hpp"
 #include "Timer.hpp"
@@ -20,14 +20,14 @@ class FreeItem ;
 namespace behaviors
 {
 
-class Trampoline : public Behavior
+class SpringStool : public Behavior
 {
 
 public:
 
-        Trampoline( FreeItem & item, const std::string & behavior ) ;
+        SpringStool( FreeItem & item, const std::string & behavior ) ;
 
-        virtual ~Trampoline( ) {}
+        virtual ~SpringStool( ) {}
 
         virtual bool update () ;
 
@@ -39,11 +39,8 @@ private:
         // does the spring bounce
         bool rebounding ;
 
-        // frame for an undeformed spring stool, usually 0th
-        int unstrainedFrame ;
-
-        // frame for a folded spring stool, usually 1st
-        int foldedFrame ;
+        static const int unstrained_frame = 0 ; // frame for an undeformed spring stool
+        static const int folded_frame = 1 ;     // frame for a folded spring stool
 
         // timer for the motion speed
         autouniqueptr < Timer > speedTimer ;

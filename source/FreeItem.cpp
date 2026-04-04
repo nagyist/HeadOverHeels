@@ -25,6 +25,7 @@ FreeItem::FreeItem( const DescriptionOfItem & description, int x, int y, int z, 
         , wantMask ( tritrue )
         , frozen ( false )
         , partOfDoor ( false )
+        , carrier( "" )
         , shadedNonmaskedImage( nilPointer )
 {
         changeHeading( where );
@@ -43,7 +44,8 @@ FreeItem::FreeItem( const FreeItem & freeItem )
         , wantMask( freeItem.wantMask )
         , frozen( freeItem.frozen )
         , partOfDoor( freeItem.partOfDoor )
-        , shadedNonmaskedImage( ( freeItem.shadedNonmaskedImage != nilPointer ) ? new Picture( * freeItem.shadedNonmaskedImage ) : nilPointer )
+        , carrier( freeItem.carrier )
+        , shadedNonmaskedImage( ( freeItem.shadedNonmaskedImage != nilPointer ) ? new NamedPicture( * freeItem.shadedNonmaskedImage ) : nilPointer )
 {}
 
 void FreeItem::draw ()
@@ -53,15 +55,15 @@ void FreeItem::draw ()
         if ( getTransparency() == 0 ) {
                 allegro::drawSprite(
                         getProcessedImage().getAllegroPict(),
-                        getMediator()->getRoom()->getX0 () + getImageOffsetX (),
-                        getMediator()->getRoom()->getY0 () + getImageOffsetY ()
+                        getMediator()->getRoom().getX0 () + getImageOffsetX (),
+                        getMediator()->getRoom().getY0 () + getImageOffsetY ()
                 ) ;
         }
         else {
                 allegro::drawSpriteWithTransparency(
                         getProcessedImage().getAllegroPict(),
-                        getMediator()->getRoom()->getX0 () + getImageOffsetX (),
-                        getMediator()->getRoom()->getY0 () + getImageOffsetY (),
+                        getMediator()->getRoom().getX0 () + getImageOffsetX (),
+                        getMediator()->getRoom().getY0 () + getImageOffsetY (),
                         static_cast < unsigned char > ( 255 - 2.55 * getTransparency() )
                 ) ;
         }
@@ -83,12 +85,12 @@ void FreeItem::freshProcessedImage ()
 void FreeItem::freshBothProcessedImages ()
 {
         if ( this->shadedNonmaskedImage == nilPointer )
-                this->shadedNonmaskedImage.reset( new Picture( getDescriptionOfItem().getWidthOfFrame(), getDescriptionOfItem().getHeightOfFrame() ) );
+                this->shadedNonmaskedImage.reset( new NamedPicture( getDescriptionOfItem().getWidthOfFrame(), getDescriptionOfItem().getHeightOfFrame() ) );
 
         this->shadedNonmaskedImage->fillWithColor( Color::keyColor () );
 
         try {
-                const Picture & currentRawImage = getCurrentRawImage() ;
+                const NamedPicture & currentRawImage = getCurrentRawImage() ;
                 allegro::bitBlit( /* from */ currentRawImage.getAllegroPict(), /* to */ this->shadedNonmaskedImage->getAllegroPict() );
                 this->shadedNonmaskedImage->setName( "shaded " + currentRawImage.getName() );
         } catch ( NoSuchPictureException const& e ) {
@@ -114,16 +116,8 @@ void FreeItem::updateImage ()
         setWantMaskTrue();
 
         // remask
-        getMediator()->wantToMaskWithFreeItemImageAt( *this, imageOffsetXBefore, imageOffsetYBefore );
-        getMediator()->wantToMaskWithFreeItem( *this );
-}
-
-void FreeItem::updateShadow ()
-{
-        DescribedItem::updateShadow ();
-
-        // reshade items
-        getMediator()->wantShadowFromFreeItem( *this );
+        getMediator()->wantMaskingWithFreeItemImageAt( *this, imageOffsetXBefore, imageOffsetYBefore );
+        getMediator()->wantMaskingWithFreeItem( *this );
 }
 
 void FreeItem::requestShadow()
@@ -163,19 +157,19 @@ bool FreeItem::addToPosition( int x, int y, int z )
         setZ( zBefore + z );
 
         // look for a collision with a wall
-        if ( getX() < getMediator()->getRoom()->getLimitAt( "north" ) )
+        if ( getX() < getMediator()->getRoom().getLimitAt( "north" ) )
         {
                 getMediator()->addCollisionWith( "some segment of the north wall" );
         }
-        else if ( getX() + getWidthX() > getMediator()->getRoom()->getLimitAt( "south" ) )
+        else if ( getX() + getWidthX() > getMediator()->getRoom().getLimitAt( "south" ) )
         {
                 getMediator()->addCollisionWith( "some segment of the south wall" );
         }
-        if ( getY() >= getMediator()->getRoom()->getLimitAt( "west" ) )
+        if ( getY() >= getMediator()->getRoom().getLimitAt( "west" ) )
         {
                 getMediator()->addCollisionWith( "some segment of the east wall" );
         }
-        else if ( getY() - getWidthY() + 1 < getMediator()->getRoom()->getLimitAt( "east" ) )
+        else if ( getY() - getWidthY() + 1 < getMediator()->getRoom().getLimitAt( "east" ) )
         {
                 getMediator()->addCollisionWith( "some segment of the west wall" );
         }
@@ -199,12 +193,12 @@ bool FreeItem::addToPosition( int x, int y, int z )
                         setWantMaskTrue();
 
                         // mark to remask
-                        getMediator()->wantToMaskWithFreeItemImageAt( *this, imageOffsetXBefore, imageOffsetYBefore );
-                        getMediator()->wantToMaskWithFreeItem( *this );
+                        getMediator()->wantMaskingWithFreeItemImageAt( *this, imageOffsetXBefore, imageOffsetYBefore );
+                        getMediator()->wantMaskingWithFreeItem( *this );
 
                         // reshade items
-                        getMediator()->wantShadowFromFreeItemAt( *this, xBefore, yBefore, zBefore );
-                        getMediator()->wantShadowFromFreeItem( *this );
+                        getMediator()->castShadowFromFreeItemAt( *this, xBefore, yBefore, zBefore );
+                        getMediator()->castShadowFromFreeItem( *this );
 
                         getMediator()->markToSortFreeItems ();
                 }
@@ -226,7 +220,8 @@ void FreeItem::changeHeading( const std::string & where )
         if ( this->heading != where ) {
                 this->heading = where ;
                 setCurrentFrameSequence( this->heading );
-                changeFrame( firstFrame() );
+
+                IF_DEBUG( std::cout << getUniqueName() << " is now heading " << getHeading() << std::endl )
         }
 }
 
@@ -240,7 +235,7 @@ void FreeItem::reverseHeading ()
 
 bool FreeItem::isCollidingWithJamb( const std::string & at, const std::string & collision, const int previousX, const int previousY )
 {
-        Door* door = getMediator()->getRoom()->getDoorOn( at );
+        Door* door = getMediator()->getRoom().getDoorOn( at );
         if ( door == nilPointer ) return false ;
 
         // proceed only when colliding with a door’s jamb
@@ -249,7 +244,7 @@ bool FreeItem::isCollidingWithJamb( const std::string & at, const std::string & 
         const int xBefore = getX();
         const int yBefore = getY();
 
-        switch ( Way( at ).getIntegerOfWay() )
+        switch ( Way( at ).toInteger() )
         {
                 // for rooms with the north or south door
                 case Way::North:

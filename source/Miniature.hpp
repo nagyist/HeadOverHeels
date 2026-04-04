@@ -1,6 +1,6 @@
 // The free and open source remake of Head over Heels
 //
-// Copyright © 2025 Douglas Mencken dougmencken@gmail.com
+// Copyright © 2026 Douglas Mencken dougmencken@gmail.com
 // Copyright © 2008 Jorge Rodríguez Santos
 // Original game by Jon Ritman and Bernie Drummond
 //
@@ -13,60 +13,156 @@
 
 #include "WrappersAllegro.hpp"
 
-#include "Picture.hpp"
 #include "Drawable.hpp"
+#include "NamedPicture.hpp"
+#include "Room.hpp"
 
 #include <map>
 #include <string>
 
+#include <pthread.h>
 
 class Color ;
 
-class Room ;
-class ConnectedRooms ;
 
+/**
+ * A miniature of game’s room
+ */
 
 class Miniature : public Drawable
 {
 
-public:
+public :
 
-        Miniature( const Room & roomForMiniature, int leftX, int topY, unsigned int sizeOfTileForMiniature ) ;
+        Miniature( const Room & roomForMiniature, unsigned short sizeOfSquare = the_default_square_size, bool withRoomInfo = false ) ;
 
-        virtual ~Miniature( ) { }
+        virtual ~Miniature( ) {  binTheImage() ;  }
 
         virtual void draw () ;
 
-        void drawVignetteForRoomAboveOrBelow ( const allegro::Pict& where, int midX, int aboveY, int belowY, const Color& color, const std::string& roomAbove, const std::string& roomBelow ) ;
+        void drawVignetteAboveOrBelow ( const allegro::Pict& where, int midX, int aboveY, int belowY, const Color& color, bool drawAbove, bool drawBelow ) ;
 
-        void drawEastDoorOnMiniature ( const allegro::Pict & where, int x0, int y0, unsigned int tilesX, unsigned int tilesY, const Color& color ) ;
-        void drawSouthDoorOnMiniature ( const allegro::Pict & where, int x0, int y0, unsigned int tilesX, unsigned int tilesY, const Color& color ) ;
-        void drawNorthDoorOnMiniature ( const allegro::Pict & where, int x0, int y0, unsigned int tilesX, unsigned int tilesY, const Color& color ) ;
-        void drawWestDoorOnMiniature ( const allegro::Pict & where, int x0, int y0, unsigned int tilesX, unsigned int tilesY, const Color& color ) ;
+        void drawEastDoorOnMiniature ( const allegro::Pict & where, unsigned int x, unsigned int y, const Color & color ) ;
+        void drawSouthDoorOnMiniature ( const allegro::Pict & where, unsigned int x, unsigned int y, const Color & color ) ;
+        void drawNorthDoorOnMiniature ( const allegro::Pict & where, unsigned int x, unsigned int y, const Color & color ) ;
+        void drawWestDoorOnMiniature ( const allegro::Pict & where, unsigned int x, unsigned int y, const Color & color ) ;
 
-        void drawIsoSquare ( const allegro::Pict & where, int x0, int y0, unsigned int tilesX, unsigned int tilesY, const Color& color ) ;
+        void drawBigIsoRectangle ( const allegro::Pict & where, std::pair< int, int > origin, unsigned int squaresX, unsigned int squaresY, const Color & color ) ;
+        void drawBigIsoRectangle ( const allegro::Pict & where, unsigned int squaresX, unsigned int squaresY, const Color & color )
+                {  drawBigIsoRectangle( where, getOriginOfRoom(), squaresX, squaresY, color ) ;  }
 
-        void drawIsoTile ( const allegro::Pict & where, int x0, int y0, int tileX, int tileY, const Color & color, bool loX, bool loY, bool hiX, bool hiY ) ;
+        void drawIsoSquare ( const allegro::Pict & where, std::pair< int, int > origin, int x, int y, const Color & color, bool loX, bool loY, bool hiX, bool hiY ) ;
+        void drawIsoSquare ( const allegro::Pict & where, int x, int y, const Color & color, bool loX, bool loY, bool hiX, bool hiY )
+                {  drawIsoSquare( where, getOriginOfRoom(), x, y, color, loX, loY, hiX, hiY ) ;  }
 
-        void fillIsoTile ( const allegro::Pict & where, int x0, int y0, int tileX, int tileY, const Color & color ) ;
+        void fillIsoSquare ( const allegro::Pict & where, std::pair< int, int > origin, int x, int y, const Color & color ) ;
+        void fillIsoSquare ( const allegro::Pict & where, int x, int y, const Color & color )
+                {  fillIsoSquare( where, getOriginOfRoom(), x, y, color ) ;  }
 
-        void fillIsoTileInside ( const allegro::Pict & where, int x0, int y0, int tileX, int tileY, const Color & color, bool fullFill ) ;
+        void fillIsoSquareInside ( const allegro::Pict & where, std::pair< int, int > origin, int x, int y, const Color & color, bool fullFill ) ;
+        void fillIsoSquareInside ( const allegro::Pict & where, int x, int y, const Color & color, bool fullFill )
+                {  fillIsoSquareInside( where, getOriginOfRoom(), x, y, color, fullFill ) ;  }
 
-        std::pair < int, int > calculatePositionOfConnectedMiniature ( const std::string & where, unsigned short gap = 1 ) ;
+        const std::pair< int, int > & getEastDoorNorthernCorner ()
+                {  if ( this->theImage == nilPointer ) composeImage () ;  return this->eastDoorNorthernCorner ;  }
+        const std::pair< int, int > & getWestDoorNorthernCorner ()
+                {  if ( this->theImage == nilPointer ) composeImage () ;  return this->westDoorNorthernCorner ;  }
+        const std::pair< int, int > & getNorthDoorEasternCorner ()
+                {  if ( this->theImage == nilPointer ) composeImage () ;  return this->northDoorEasternCorner ;  }
+        const std::pair< int, int > & getSouthDoorEasternCorner ()
+                {  if ( this->theImage == nilPointer ) composeImage () ;  return this->southDoorEasternCorner ;  }
 
-        unsigned int getSizeOfTile () const {  return this->sizeOfTile ;  }
+        void setEastDoorNorthernCorner( int x, int y ) {  this->eastDoorNorthernCorner = std::pair< int, int >( x, y ) ;  }
+        void setWestDoorNorthernCorner( int x, int y ) {  this->westDoorNorthernCorner = std::pair< int, int >( x, y ) ;  }
+        void setNorthDoorEasternCorner( int x, int y ) {  this->northDoorEasternCorner = std::pair< int, int >( x, y ) ;  }
+        void setSouthDoorEasternCorner( int x, int y ) {  this->southDoorEasternCorner = std::pair< int, int >( x, y ) ;  }
 
-        void setSizeOfTile ( unsigned int newSize ) {  sizeOfTile = ( newSize >= 2 ) ? newSize : 2 ;  }
+        NamedPicture & getImage ()
+        {
+                if ( this->theImage == nilPointer ) composeImage () ;
+                return * this->theImage ;
+        }
+
+        unsigned int getImageWidth () const
+        {
+                return ( this->theImage != nilPointer ) ? this->theImage->getWidth() : 0 ;
+        }
+
+        unsigned int getImageHeight () const
+        {
+                return ( this->theImage != nilPointer ) ? this->theImage->getHeight() : 0 ;
+        }
 
         const Room & getRoom () const {  return room ;  }
 
-private:
+        std::pair< int, int > getOriginOfRoom () const
+        {
+                return std::pair< int, int >( this->room.getCellsAlongY() * ( getSquareSize() << 1 ), 0 ) ;
+        }
+
+        unsigned short getSquareSize () const {  return this->squareSize ;  }
+
+        void setSquareSize ( unsigned short newSize )
+        {
+                     if ( newSize < 2 ) newSize = 2 ;
+                else if ( newSize > 16 ) newSize = 16 ;
+
+                if ( newSize != this->squareSize ) {
+                        this->squareSize = newSize ;
+                        binTheImage() ;
+                }
+        }
+
+        const std::pair< int, int > & getDrawingOffset () const {  return this->drawingOffset ;  }
+
+        void setDrawingOffset ( int leftX, int topY ) ;
+
+        bool connectMiniature ( Miniature * that, const std::string & where, short gap = 0 ) ;
+
+        static const short the_default_square_size = 3 ;
+
+        static const int room_info_shift_x = 2 ;
+        static const int room_info_shift_y = 18 ;
+
+protected :
+
+        std::pair < unsigned int, unsigned int > calculateSize () const ;
+
+        void createImage () ;
+
+        void composeImage () ;
+
+private :
+
+        NamedPicture * theImage ;
+
+        void binTheImage ()
+        {
+                if ( this->theImage == nilPointer ) return ;
+
+                delete this->theImage ;
+                this->theImage = nilPointer ;
+        }
 
         const Room & room ;
 
-        unsigned int sizeOfTile ;
+        // the size of a single square, in pixels
+        unsigned short squareSize ; // 2...16
 
-        std::pair < int, int > offset ;
+        bool withTextAboutRoom ;
+        bool textAboutRoomIsWritten ;
+
+        bool isThereRoomAbove ;
+        bool isThereRoomBelow ;
+
+        std::pair < int, int > drawingOffset ;
+
+        std::pair < int, int > northDoorEasternCorner ;
+        std::pair < int, int > eastDoorNorthernCorner ;
+        std::pair < int, int > southDoorEasternCorner ;
+        std::pair < int, int > westDoorNorthernCorner ;
+
+        static const int corner_not_set = 0x55555000 ;
 
 } ;
 

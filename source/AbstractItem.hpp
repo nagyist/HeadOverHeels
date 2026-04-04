@@ -1,6 +1,6 @@
 // The free and open source remake of Head over Heels
 //
-// Copyright © 2025 Douglas Mencken dougmencken@gmail.com
+// Copyright © 2026 Douglas Mencken dougmencken@gmail.com
 // Copyright © 2008 Jorge Rodríguez Santos
 // Original game by Jon Ritman and Bernie Drummond
 //
@@ -19,7 +19,7 @@
 #include "util.hpp"
 
 #include "Mediated.hpp"
-#include "Picture.hpp"
+#include "NamedPicture.hpp"
 
 namespace behaviors {  class Behavior ;  }
 using behaviors::Behavior ;
@@ -87,7 +87,7 @@ public :
 
         void setBehaviorOf ( const std::string & nameOfBehavior ) ;
 
-        const autouniqueptr< Behavior > & getBehavior () const {  return behavior ;  }
+        const autouniqueptr< Behavior > & getBehavior () const {  return this->behavior ;  }
 
         virtual void animate () = 0 ;
 
@@ -100,34 +100,26 @@ public :
         }
 
         /**
-         * Changes the current frame. Frames usually change when looping in the sequence of animation.
-         * However there’re some cases when frames are changed manually. As example, in the behavior
-         * of a spring stool the one frame is for resting and the other is for being fold
+         * Changes the shown frame (in the current sequence). Frames usually change when looping in
+         * the sequence of animation. However there’re some cases when frames are changed manually.
+         * As example, in the behavior of a spring stool the one frame is for rest and the other is
+         * for being fold
          */
-        void changeFrame ( unsigned int newFrame ) ;
+        virtual void changeFrameInTheCurrentSequence ( unsigned int newFrame ) ;
 
-        virtual void addFrameTo ( const std::string & sequence, Picture *const frame )
+        virtual void addFrameTo ( const std::string & sequence, NamedPicture *const frame )
         {
                 if ( sequence.empty() ) return ; // don’t add to ""
 
-                IF_DEBUG( fprintf( stdout, "adding frame to \"%s\" for item %s\n" , sequence.c_str(), getUniqueName().c_str() ) )
-                this->frames[ sequence ].push_back( PicturePtr( frame ) ) ;
+                this->frames[ sequence ].push_back( NamedPicturePtr( frame ) ) ;
 
                 if ( getCurrentFrameSequence().empty() /* && ! sequence.empty() */ )
                         setCurrentFrameSequence( sequence );
         }
 
-        virtual void addFrameOfShadowTo ( const std::string & sequence, Picture *const frame )
-        {
-                if ( ! sequence.empty() )
-                        this->shadows[ sequence ].push_back( PicturePtr( frame ) ) ;
-        }
-
-        bool hasShadow () const {  return ! shadows.empty() ;  }
-
         size_t howManyFramesIn ( const std::string & sequence ) const
         {
-                for ( std::map< std::string, std::vector< PicturePtr > >::const_iterator it = this->frames.begin() ; it != this->frames.end() ; ++ it )
+                for ( std::map< std::string, std::vector< NamedPicturePtr > >::const_iterator it = this->frames.begin() ; it != this->frames.end() ; ++ it )
                         if ( it->first == sequence ) return it->second.size() ;
 
                 return 0 ;
@@ -139,31 +131,27 @@ public :
         {
                 size_t howManyFrames = 0 ;
 
-                for ( std::map< std::string, std::vector< PicturePtr > >::const_iterator it = this->frames.begin() ; it != this->frames.end() ; ++ it )
+                for ( std::map< std::string, std::vector< NamedPicturePtr > >::const_iterator it = this->frames.begin() ; it != this->frames.end() ; ++ it )
                         howManyFrames += it->second.size() ;
 
                 return howManyFrames ;
         }
 
-        const Picture & getCurrentRawImageIn ( const std::string & sequence ) const {  return getNthFrameIn( sequence, getCurrentFrame() ) ;  }
+        const NamedPicture & getCurrentRawImageIn ( const std::string & sequence ) const {  return getNthFrameIn( sequence, getCurrentFrame() ) ;  }
 
-        const Picture & getCurrentRawImage () const {  return getCurrentRawImageIn( getCurrentFrameSequence() ) ;  }
+        const NamedPicture & getCurrentRawImage () const {  return getCurrentRawImageIn( getCurrentFrameSequence() ) ;  }
 
-        Picture & getCurrentRawImageToChangeItIn ( const std::string & sequence ) const {  return getNthFrameIn( sequence, getCurrentFrame() ) ;  }
+        NamedPicture & getCurrentRawImageToChangeItIn ( const std::string & sequence ) const {  return getNthFrameIn( sequence, getCurrentFrame() ) ;  }
 
-        Picture & getCurrentRawImageToChangeIt () const {  return getCurrentRawImageToChangeItIn( getCurrentFrameSequence() ) ;  }
-
-        const Picture & getCurrentImageOfShadowIn ( const std::string & sequence ) const {  return getNthShadowIn( sequence, getCurrentFrame() ) ;  }
-
-        const Picture & getCurrentImageOfShadow () const {  return getCurrentImageOfShadowIn( getCurrentFrameSequence() ) ;  }
+        NamedPicture & getCurrentRawImageToChangeIt () const {  return getCurrentRawImageToChangeItIn( getCurrentFrameSequence() ) ;  }
 
         /**
          * Animate from the first to the last frame, which is by default
          */
-        void doForthMotion ()
+        void doForwardsMotion ()
         {
                 this->backwardsMotion = false ;
-                changeFrame( firstFrame() );
+                changeFrameInTheCurrentSequence( firstFrame() );
         }
 
         /**
@@ -172,7 +160,7 @@ public :
         void doBackwardsMotion ()
         {
                 this->backwardsMotion = true ;
-                changeFrame( lastFrame() );
+                changeFrameInTheCurrentSequence( lastFrame() );
         }
 
         bool isAnimatedBackwards () const {  return this->backwardsMotion ;  }
@@ -191,12 +179,11 @@ public :
 
         void setTransparency ( unsigned char newTransparency ) {  this->transparency = newTransparency ;  }
 
-        /**
-         * When the carrier moves, the item above it (this item) also moves
-         */
-        const std::string & getCarrier () const {  return this->carrier ;  }
-
-        void setCarrier ( const std::string & itemBelow ) {  this->carrier = itemBelow ;  }
+        void setSequenceAndFrame ( const std::string & sequence, unsigned int frame )
+        {
+                setCurrentFrameSequence( sequence );
+                changeFrameInTheCurrentSequence( frame );
+        }
 
 protected :
 
@@ -209,33 +196,28 @@ protected :
                 return ( howManyFrames > 0 ) ? howManyFrames - 1 : 0 ;
         }
 
-        Picture & getNthFrameIn ( const std::string & sequence, unsigned int n ) const /* throws NoSuchPictureException */ ;
-
-        Picture & getNthShadowIn ( const std::string & sequence, unsigned int n ) const /* throws NoSuchPictureException */ ;
+        NamedPicture & getNthFrameIn ( const std::string & sequence, unsigned int n ) const /* throws NoSuchPictureException */ ;
 
         const std::string & getCurrentFrameSequence () const {  return this->currentSequence ;  }
 
         /**
          * The sequence of frames usually changes when the heading, aka angular orientation, changes
          */
-        void setCurrentFrameSequence ( const std::string & sequence ) {  this->currentSequence = sequence ; setupAnimation() ;  }
+        void setCurrentFrameSequence ( const std::string & sequence ) {  this->currentSequence = sequence ; resetAnimation() ;  }
 
         unsigned int getCurrentFrame () const {  return this->currentFrame ;  }
 
-        void setupAnimation ()
+        void resetAnimation ()
         {
-                changeFrame( isAnimatedBackwards() ? lastFrame() : firstFrame() );
+                changeFrameInTheCurrentSequence( isAnimatedBackwards() ? lastFrame() : firstFrame() );
         }
 
-        void clearFrames ()
+        virtual void clearFrames ()
         {
                 this->frames.clear ();
-                this->shadows.clear ();
         }
 
         virtual void updateImage () = 0 ;
-
-        virtual void updateShadow () = 0 ;
 
 private :
 
@@ -251,17 +233,10 @@ private :
         bool backwardsMotion ;
 
         // the sequences of pictures of item
-        std::map< std::string, std::vector< PicturePtr > > frames ;
-
-        // the sequences of pictures of item’s shadow
-        std::map< std::string, std::vector< PicturePtr > > shadows ;
+        std::map< std::string, std::vector< NamedPicturePtr > > frames ;
 
         // the behaviour of item
         autouniqueptr< Behavior > behavior ;
-
-        // the unique name of item below this one
-        // the item above the carrier moves along with the moving carrier
-        std::string carrier ;
 
         // the degree of image’s transparency as a percentage from 0 to 100
         unsigned char transparency ;

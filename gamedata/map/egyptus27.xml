@@ -1,6 +1,6 @@
 <room scenery="egyptus">
-    <xTiles>9</xTiles>
-    <yTiles>9</yTiles>
+    <cells-x>9</cells-x>
+    <cells-y>9</cells-y>
     <color>white</color>
     <floorKind>mortal</floorKind>
     <walls>
@@ -76,7 +76,7 @@
         </item>
         <item x="2" y="1" z="0">
             <kind>brick2</kind>
-            <behavior>behavior of disappearance on touch</behavior>
+            <behavior>vanishing on contact</behavior>
             <class>griditem</class>
         </item>
         <item x="3" y="1" z="0">

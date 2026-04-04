@@ -21,7 +21,6 @@ AbstractItem::AbstractItem( )
         , currentFrame( firstFrame() )
         , backwardsMotion( false )
         , behavior( nilPointer )
-        , carrier( "" )
         , transparency( 0 )
 {}
 
@@ -31,18 +30,13 @@ AbstractItem::AbstractItem( const AbstractItem & itemToCopy )
         , currentFrame( itemToCopy.currentFrame )
         , backwardsMotion( itemToCopy.backwardsMotion )
         , behavior( nilPointer )
-        , carrier( itemToCopy.carrier )
         , transparency( itemToCopy.transparency )
 {
         IF_DEBUG( std::cout << "copying item \"" << itemToCopy.uniqueName << "\"" << std::endl )
 
-        for ( std::map< std::string, std::vector< PicturePtr > >::const_iterator mi = itemToCopy.frames.begin() ; mi != itemToCopy.frames.end() ; ++ mi )
-                for ( std::vector< PicturePtr >::const_iterator pi = mi->second.begin() ; pi != mi->second.end() ; ++ pi )
-                        this->frames[ mi->first ].push_back( PicturePtr( new Picture( ( * pi )->getAllegroPict () ) ) );
-
-        for ( std::map< std::string, std::vector< PicturePtr > >::const_iterator mi = itemToCopy.shadows.begin(); mi != itemToCopy.shadows.end() ; ++ mi )
-                for ( std::vector< PicturePtr >::const_iterator pi = mi->second.begin() ; pi != mi->second.end() ; ++ pi )
-                        this->shadows[ mi->first ].push_back( PicturePtr( new Picture( ( * pi )->getAllegroPict () ) ) );
+        for ( std::map< std::string, std::vector< NamedPicturePtr > >::const_iterator mi = itemToCopy.frames.begin() ; mi != itemToCopy.frames.end() ; ++ mi )
+                for ( std::vector< NamedPicturePtr >::const_iterator pi = mi->second.begin() ; pi != mi->second.end() ; ++ pi )
+                        this->frames[ mi->first ].push_back( NamedPicturePtr( new NamedPicture( ( * pi )->getAllegroPict () ) ) );
 }
 
 AbstractItem::~AbstractItem( )
@@ -55,9 +49,9 @@ bool AbstractItem::updateItem ()
         return ( this->behavior != nilPointer ) ? this->behavior->update() : true ;
 }
 
-Picture & AbstractItem::getNthFrameIn ( const std::string & sequence, unsigned int n ) const /* throws NoSuchPictureException */
+NamedPicture & AbstractItem::getNthFrameIn ( const std::string & sequence, unsigned int n ) const /* throws NoSuchPictureException */
 {
-        std::map< std::string, std::vector< PicturePtr > >::const_iterator it = this->frames.begin() ;
+        std::map< std::string, std::vector< NamedPicturePtr > >::const_iterator it = this->frames.begin() ;
         for ( ; it != this->frames.end() ; ++ it )
                 if ( it->first == sequence && n < it->second.size() )
                         return *( it->second[ n ] );
@@ -67,29 +61,13 @@ Picture & AbstractItem::getNthFrameIn ( const std::string & sequence, unsigned i
         throw NoSuchPictureException( message );
 }
 
-Picture & AbstractItem::getNthShadowIn ( const std::string & sequence, unsigned int n ) const /* throws NoSuchPictureException */
-{
-        std::map< std::string, std::vector< PicturePtr > >::const_iterator it = this->shadows.begin() ;
-        for ( ; it != this->shadows.end() ; ++ it )
-                if ( it->first == sequence && n < it->second.size() )
-                        return *( it->second[ n ] );
-
-        std::string message = "there’s no " + util::toStringWithOrdinalSuffix( n ) + " shadow in \"" + sequence + "\" for \"" + getUniqueName() + "\"" ;
-        std::cerr << message << std::endl ;
-        throw NoSuchPictureException( message );
-}
-
-void AbstractItem::changeFrame( unsigned int newFrame )
+void AbstractItem::changeFrameInTheCurrentSequence( unsigned int newFrame )
 {
         if ( newFrame == this->currentFrame ) return ;
 
-        if ( newFrame < howManyFramesInTheCurrentSequence() )
-        {
+        if ( newFrame < howManyFramesInTheCurrentSequence() ) {
                 this->currentFrame = newFrame ;
-
                 updateImage() ;
-
-                if ( hasShadow() ) updateShadow ();
         }
 }
 

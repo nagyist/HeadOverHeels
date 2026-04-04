@@ -1,6 +1,6 @@
 <room scenery="blacktooth">
-    <xTiles>6</xTiles>
-    <yTiles>9</yTiles>
+    <cells-x>6</cells-x>
+    <cells-y>9</cells-y>
     <color>cyan</color>
     <floorKind>plain</floorKind>
     <walls>
@@ -69,7 +69,6 @@
         </item>
         <item x="2" y="8" z="-1">
             <kind>blacktooth-door-west</kind>
-            <where>west</where>
             <class>door</class>
         </item>
     </items>

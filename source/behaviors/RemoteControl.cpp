@@ -40,12 +40,12 @@ bool RemoteControl::update ()
                 case activities::Activity::Moving :
                         if ( getNameOfBehavior() == "behavior of remotely controlled one" )
                         {
-                                if ( speedTimer->getValue() > thisItem.getSpeed() )
+                                if ( speedTimer->get() > thisItem.getSpeed() )
                                 {
                                         activities::Moving::getInstance().move( *this, true );
 
                                         if ( getCurrentActivity() != activities::Activity::Falling )
-                                                setCurrentActivity( activities::Activity::Waiting );
+                                                beWaiting() ;
 
                                         speedTimer->go() ;
                                 }
@@ -57,7 +57,7 @@ bool RemoteControl::update ()
                 case activities::Activity::Pushed :
                         if ( getNameOfBehavior() == "behavior of remotely controlled one" )
                         {
-                                if ( speedTimer->getValue() > thisItem.getSpeed() )
+                                if ( speedTimer->get() > thisItem.getSpeed() )
                                 {
                                         if ( getWhatAffectedThisBehavior() != nilPointer )
                                                 SoundManager::getInstance().play( thisItem.getKind(), "push" );
@@ -65,7 +65,7 @@ bool RemoteControl::update ()
                                         activities::Displacing::getInstance().displace( *this, true );
 
                                         if ( getCurrentActivity() != activities::Activity::Falling )
-                                                setCurrentActivity( activities::Activity::Waiting );
+                                                beWaiting() ;
 
                                         speedTimer->go() ;
                                 }
@@ -97,24 +97,24 @@ bool RemoteControl::update ()
                                         controlledItem->getBehavior()->setCurrentActivity( toRemotelyControlled, pushVector );
                                 }
 
-                                setCurrentActivity( activities::Activity::Waiting );
+                                beWaiting() ;
                         }
 
                         break ;
 
                 case activities::Activity::Falling :
-                        if ( thisItem.getZ() == 0 && ! thisItem.getMediator()->getRoom()->hasFloor() ) {
+                        if ( thisItem.getZ() == 0 && ! thisItem.getMediator()->getRoom().hasFloor() ) {
                                 // disappear when reached bottom of a room without floor
                                 present = false ;
                         }
                         // is it time to fall for the controlled item
-                        else if ( getNameOfBehavior() == "behavior of remotely controlled one" && fallTimer->getValue() > thisItem.getWeight() )
+                        else if ( getNameOfBehavior() == "behavior of remotely controlled one" && fallTimer->get() > thisItem.getWeight() )
                         {
                                 if ( ! activities::Falling::getInstance().fall( * this ) ) {
                                         // emit the sound for the end of falling down
                                         SoundManager::getInstance().play( thisItem.getKind (), "fall" );
 
-                                        setCurrentActivity( activities::Activity::Waiting );
+                                        beWaiting() ;
                                 }
 
                                 fallTimer->go() ;

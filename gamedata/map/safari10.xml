@@ -1,6 +1,6 @@
 <room scenery="safari">
-    <xTiles>9</xTiles>
-    <yTiles>6</yTiles>
+    <cells-x>9</cells-x>
+    <cells-y>6</cells-y>
     <color>green</color>
     <floorKind>plain</floorKind>
     <walls>
@@ -67,7 +67,7 @@
             <class>freeitem</class>
         </item>
         <item x="8" y="0" z="0">
-            <kind>trampoline</kind>
+            <kind>spring-stool</kind>
             <behavior>behavior of spring stool</behavior>
             <class>freeitem</class>
         </item>
@@ -133,7 +133,6 @@
         </item>
         <item x="0" y="2" z="-1">
             <kind>safari-door-north</kind>
-            <where>north</where>
             <class>door</class>
         </item>
     </items>

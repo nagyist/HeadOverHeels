@@ -1,6 +1,6 @@
 // The free and open source remake of Head over Heels
 //
-// Copyright © 2025 Douglas Mencken dougmencken@gmail.com
+// Copyright © 2026 Douglas Mencken dougmencken@gmail.com
 // Copyright © 2008 Jorge Rodríguez Santos
 // Original game by Jon Ritman and Bernie Drummond
 //
@@ -13,7 +13,7 @@
 
 #include "Way.hpp"
 #include "Mediated.hpp"
-#include "Picture.hpp"
+#include "NamedPicture.hpp"
 #include "FreeItem.hpp"
 
 
@@ -34,13 +34,24 @@ public:
         * @param cx the door's cell on X
         * @param cy the door's cell on Y
         * @param z the position on Z, that's how far from the ground
-        * @param where is the door, in the north of the room, in the south, in the west or in the east
+        * @param on the side of the room where the door is
         */
-        Door( const std::string & kind, int cx, int cy, int z, const std::string & where ) ;
+        Door( const std::string & kind, int cx, int cy, int z, const std::string & on ) ;
 
-        virtual ~Door( ) ;
+        virtual ~Door( ) {}
 
-        const std::string & getWhereIsDoor () const {  return this->whereIsDoor ;  }
+        const std::string & getRoomSide () const {  return this->onWhichSide ;  }
+
+        // useful for doors in big rooms
+        std::string onWhichSideOfTheFour () const
+        {
+                if ( this->onWhichSide == "northeast" || this->onWhichSide == "northwest" ) return "north" ;
+                if ( this->onWhichSide == "southeast" || this->onWhichSide == "southwest" ) return "south" ;
+                if ( this->onWhichSide == "eastnorth" || this->onWhichSide == "eastsouth" ) return "east" ;
+                if ( this->onWhichSide == "westnorth" || this->onWhichSide == "westsouth" ) return "west" ;
+
+                return this->onWhichSide ;
+        }
 
         const FreeItemPtr & getLeftJamb () ;
 
@@ -52,7 +63,7 @@ public:
 
         int getCellY () const {  return this->cellY ;  }
 
-        int getZ () const {  return this->theZ ;  }
+        int getElevation () const {  return this->elevation ;  }
 
         const std::string & getKind () const {  return this->kindOfDoor ;  }
 
@@ -65,53 +76,48 @@ public:
 
 private:
 
+        // the door item’s kind is %scenery%-door-%on%
         std::string kindOfDoor ;
 
+        // the room’s grid cell where this door is located
         int cellX ;
-
         int cellY ;
 
-        int theZ ;
+        // how far is this door from the ground
+        int elevation ;
 
-        std::string whereIsDoor ;
+        // on which side of the room is this door located
+        // for a single room, the sides are north, south, west or east
+        std::string onWhichSide ;
 
         int rightLimit ;
-
         int leftLimit ;
 
-        Picture * leftJambImage ;
-
-        Picture * rightJambImage ;
-
-        Picture * lintelImage ;
-
         FreeItemPtr leftJamb ;
-
         FreeItemPtr rightJamb ;
-
         FreeItemPtr lintel ;
 
         /**
          * Get the image of lintel from the image of door
          */
-        static Picture * cutOutLintel ( const allegro::Pict & door, unsigned int widthX, unsigned int widthY, unsigned int height,
-                                        unsigned int leftJambWidthX, unsigned int leftJambWidthY,
-                                        unsigned int rightJambWidthX, unsigned int rightJambWidthY,
-                                        const std::string& at ) ;
+        static NamedPicture * cutOutLintel ( const allegro::Pict & door, unsigned int widthX, unsigned int widthY, unsigned int height,
+                                                unsigned int leftJambWidthX, unsigned int leftJambWidthY,
+                                                unsigned int rightJambWidthX, unsigned int rightJambWidthY,
+                                                const std::string & on ) ;
 
         /**
          * Get the image of left jamb from the image of door
          */
-        static Picture * cutOutLeftJamb ( const allegro::Pict & door, unsigned int widthX, unsigned int widthY, unsigned int height,
+        static NamedPicture * cutOutLeftJamb ( const allegro::Pict & door, unsigned int widthX, unsigned int widthY, unsigned int height,
                                                 /* unsigned int lintelWidthX, */ unsigned int lintelWidthY, unsigned int lintelHeight,
-                                                const std::string& at ) ;
+                                                const std::string & on ) ;
 
         /**
          * Get the image of right jamb from the image of door
          */
-        static Picture * cutOutRightJamb ( const allegro::Pict & door, unsigned int widthX, unsigned int widthY, unsigned int height,
+        static NamedPicture * cutOutRightJamb ( const allegro::Pict & door, unsigned int widthX, unsigned int widthY, unsigned int height,
                                                 unsigned int lintelWidthX, /* unsigned int lintelWidthY, */ unsigned int lintelHeight,
-                                                const std::string& at ) ;
+                                                const std::string & on ) ;
 
 } ;
 

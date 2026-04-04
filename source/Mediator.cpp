@@ -10,7 +10,7 @@
 #include "Masker.hpp"
 #include "Behavior.hpp"
 #include "Timer.hpp"
-#include "MayNotBePossible.hpp"
+#include "Volatile.hpp"
 
 #include "sleep.hpp"
 
@@ -21,7 +21,7 @@
 #endif
 
 
-Mediator::Mediator( Room * whichRoom )
+Mediator::Mediator( Room & whichRoom )
         : room( whichRoom )
         , threadRunning( false )
         , needToSortGridItems( false )
@@ -29,9 +29,6 @@ Mediator::Mediator( Room * whichRoom )
         , switchInRoomIsOn( false )
         , currentlyActiveCharacter( nilPointer )
 {
-        if ( whichRoom == nilPointer )
-                throw MayNotBePossible( "can’t be mediator for a nil room" );
-
         pthread_mutex_init( &gridItemsMutex, nilPointer );
         pthread_mutex_init( &freeItemsMutex, nilPointer );
         pthread_mutex_init( &collisionsMutex, nilPointer );
@@ -74,7 +71,7 @@ void Mediator::update()
 
         lockGridItemsMutex ();
 
-        const std::vector < std::vector < GridItemPtr > > & gridItems = room->getGridItems ();
+        const std::vector < std::vector < GridItemPtr > > & gridItems = this->room.getGridItems ();
 
         // grid items to remove after update
         std::vector< std::string > vanishedGridItems ;
@@ -93,21 +90,21 @@ void Mediator::update()
         for ( std::vector< std::string >::const_iterator gi = vanishedGridItems.begin () ; gi != vanishedGridItems.end () ; ++ gi )
         {
                 std::cout << "grid item \"" << *gi << "\" disappeared at the last update" << std::endl ;
-                room->removeGridItemByUniqueName( *gi );
+                this->room.removeGridItemByUniqueName( *gi );
         }
 
         unlockGridItemsMutex ();
 
         if ( this->needToSortGridItems ) {
-                this->room->sortGridItems() ;
+                this->room.sortGridItems() ;
                 this->needToSortGridItems = false ;
         }
 
         // let the player play
 
         if ( this->currentlyActiveCharacter == nilPointer )
-                if ( this->room->isAnyCharacterStillInRoom() )
-                        activateCharacterByName( this->room->getCharactersYetInRoom()[ 0 ]->getOriginalKind() );
+                if ( this->room.isAnyCharacterStillInRoom() )
+                        activateCharacterByName( this->room.getCharactersYetInRoom()[ 0 ]->getOriginalKind() );
 
         if ( this->currentlyActiveCharacter != nilPointer )
                 this->currentlyActiveCharacter->behaveCharacter ();
@@ -116,7 +113,7 @@ void Mediator::update()
 
         lockFreeItemsMutex ();
 
-        const std::vector < FreeItemPtr > & freeItems = room->getFreeItems ();
+        const std::vector < FreeItemPtr > & freeItems = this->room.getFreeItems ();
 
         // free items to remove after update
         std::vector< std::string > vanishedFreeItems ;
@@ -132,13 +129,13 @@ void Mediator::update()
         for ( std::vector< std::string >::const_iterator fi = vanishedFreeItems.begin () ; fi != vanishedFreeItems.end () ; ++ fi )
         {
                 std::cout << "free item \"" << *fi << "\" disappeared at the last update" << std::endl ;
-                room->removeFreeItemByUniqueName( *fi );
+                this->room.removeFreeItemByUniqueName( *fi );
         }
 
         unlockFreeItemsMutex ();
 
         if ( this->needToSortFreeItems ) {
-                this->room->sortFreeItems() ;
+                this->room.sortFreeItems() ;
                 this->needToSortFreeItems = false ;
         }
 }
@@ -182,7 +179,7 @@ void* Mediator::updateFromThread( void* mediatorAsVoid )
 
                 mediator->update() ;
 
-                double secondsElapsed = updateTimer.getValue() ;
+                double secondsElapsed = updateTimer.get() ;
                 if ( secondsElapsed < period )
                         somn::microSleep( static_cast< unsigned long >( /* microseconds */ 1.0e6 * ( period - secondsElapsed ) ) );
 
@@ -194,7 +191,7 @@ void* Mediator::updateFromThread( void* mediatorAsVoid )
 
 void Mediator::decreaseShieldForActiveCharacter ( double seconds )
 {
-        if ( this->room != GameMap::getInstance().getActiveRoom() ) return ;
+        if ( & this->room != GameMap::getInstance().getActiveRoom() ) return ;
 
         const std::string & activeDude = getNameOfActiveCharacter() ;
         if ( ! activeDude.empty() ) {
@@ -206,14 +203,9 @@ void Mediator::decreaseShieldForActiveCharacter ( double seconds )
         }
 }
 
-void Mediator::wantToMaskWithFreeItem( const FreeItem & item )
+void Mediator::wantMaskingWithFreeItemImageAt( const FreeItem & item, int x, int y )
 {
-        wantToMaskWithFreeItemImageAt( item, item.getImageOffsetX (), item.getImageOffsetY () );
-}
-
-void Mediator::wantToMaskWithFreeItemImageAt( const FreeItem & item, int x, int y )
-{
-        const std::vector < FreeItemPtr > & freeItems = room->getFreeItems ();
+        const std::vector < FreeItemPtr > & freeItems = this->room.getFreeItems ();
         for ( unsigned int i = 0 ; i < freeItems.size (); ++ i )
         {
                 FreeItem & thatFreeItem = *( freeItems[ i ] );
@@ -227,16 +219,9 @@ void Mediator::wantToMaskWithFreeItemImageAt( const FreeItem & item, int x, int 
         }
 }
 
-void Mediator::wantToMaskWithGridItem( const GridItem & gridItem )
+void Mediator::wantMaskingWithGridItemAt( const GridItem & gridItem, int x, int y, int z, std::pair< int, int > offset )
 {
-        wantToMaskWithGridItemAt( gridItem,
-                                        gridItem.getX (), gridItem.getY (), gridItem.getZ (),
-                                                std::pair< int, int >( gridItem.getImageOffsetX (), gridItem.getImageOffsetY () ) );
-}
-
-void Mediator::wantToMaskWithGridItemAt( const GridItem & gridItem, int x, int y, int z, std::pair< int, int > offset )
-{
-        const std::vector < FreeItemPtr > & freeItems = room->getFreeItems ();
+        const std::vector < FreeItemPtr > & freeItems = this->room.getFreeItems ();
         for ( unsigned int i = 0 ; i < freeItems.size (); ++ i )
         {
                 FreeItem & freeItem = *( freeItems[ i ] );
@@ -250,26 +235,29 @@ void Mediator::wantToMaskWithGridItemAt( const GridItem & gridItem, int x, int y
         }
 }
 
-void Mediator::wantShadowFromGridItem( const GridItem & item )
+void Mediator::castShadowFromGridItem( const GridItem & item )
 {
-        if ( room->getTransparencyOfShadows() >= 256 ) return ;
+        if ( this->room.getTransparencyOfShadows() >= 256 ) return ;
 
 #if defined( DEBUG_SHADOWS ) && DEBUG_SHADOWS
-        std::cout << "Mediator::wantShadowFromGridItem( from item \"" << item.getUniqueName() << "\" )" << std::endl ;
+        std::cout << "Mediator::castShadowFromGridItem( from item \"" << item.getUniqueName() << "\" )" << std::endl ;
 #endif
 
         shadeFreeItemsBeneathItemAt( item, item.getX (), item.getY (), item.getZ () );
 
         unsigned int column = item.getColumnOfGrid ();
 
-        const std::vector < std::vector < GridItemPtr > > & gridItems = room->getGridItems ();
+        const std::vector < std::vector < GridItemPtr > > & gridItems = this->room.getGridItems ();
 
         // shade grid items below
         if ( ! gridItems[ column ].empty() ) {
                 std::vector< GridItemPtr >::const_iterator g = gridItems[ column ].begin() ;
-                while ( g != gridItems[ column ].end() )
+                for ( ; g != gridItems[ column ].end() ; ++ g )
                 {
                         GridItem & gridItem = *( *g );
+
+                        if ( gridItem.getKind().find( "invisible-wall" ) != std::string::npos )
+                                continue ;
 
                         gridItem.freshProcessedImage();
 
@@ -277,46 +265,37 @@ void Mediator::wantShadowFromGridItem( const GridItem & item )
                         if ( gridItem.getUniqueName() == item.getUniqueName() ) break ;
 
                         gridItem.setWantShadow( true );
-
-                        ++ g ;
                 }
         }
 
         // shade the floor in this column, if any
-        FloorTile * floorTile = room->getFloorTileAtColumn( column );
-        if ( floorTile != nilPointer ) {
-                floorTile->freshShadyImage(); // begin shading with the fresh image of tile
-                floorTile->setWantShadow( true );
-        }
+        FloorTile * floorTile = this->room.getFloorTileAtColumn( column );
+        if ( floorTile != nilPointer )
+                floorTile->refreshShadedImage(); // begin shading with the fresh image of tile
 }
 
-void Mediator::wantShadowFromFreeItem( const FreeItem & item )
+void Mediator::castShadowFromFreeItemAt( const FreeItem & item, int x, int y, int z )
 {
-        wantShadowFromFreeItemAt( item, item.getX (), item.getY (), item.getZ () );
-}
-
-void Mediator::wantShadowFromFreeItemAt( const FreeItem & item, int x, int y, int z )
-{
-        if ( room->getTransparencyOfShadows() >= 256 ) return ;
+        if ( this->room.getTransparencyOfShadows() >= 256 ) return ;
 
 #if defined( DEBUG_SHADOWS ) && DEBUG_SHADOWS
-        std::cout << "Mediator::wantShadowFromFreeItemAt( from item \"" << item.getUniqueName() << "\" at x=" << x << " y=" << y << " z=" << z << " )" << std::endl ;
+        std::cout << "Mediator::castShadowFromFreeItemAt( from item \"" << item.getUniqueName() << "\" at x=" << x << " y=" << y << " z=" << z << " )" << std::endl ;
 #endif
 
         shadeFreeItemsBeneathItemAt( item, x, y, z );
 
-        const std::vector < std::vector < GridItemPtr > > & gridItems = room->getGridItems ();
+        const std::vector < std::vector < GridItemPtr > > & gridItems = this->room.getGridItems ();
 
         // the range of tiles (columns, cells) where this item is
-        int xStart = x / room->getSizeOfOneTile ();
-        int xEnd = ( x + item.getWidthX() - 1 ) / room->getSizeOfOneTile () + 1 ;
-        int yStart = ( y - item.getWidthY() + 1 ) / room->getSizeOfOneTile ();
-        int yEnd = y / room->getSizeOfOneTile () + 1 ;
+        int xStart = x / this->room.getSizeOfOneCell ();
+        int xEnd = ( x + item.getWidthX() - 1 ) / this->room.getSizeOfOneCell () + 1 ;
+        int yStart = ( y - item.getWidthY() + 1 ) / this->room.getSizeOfOneCell ();
+        int yEnd = y / this->room.getSizeOfOneCell () + 1 ;
 
         for ( int i = xStart; i < xEnd; ++ i ) {
                 for ( int j = yStart; j < yEnd; ++ j )
                 {
-                        unsigned int column = room->getTilesOnX() * j + i ;
+                        unsigned int column = this->room.getCellsAlongX() * j + i ;
 
                         // mark to shade grid items in the column
                         for ( std::vector< GridItemPtr >::const_iterator g = gridItems[ column ]. begin ();
@@ -332,18 +311,16 @@ void Mediator::wantShadowFromFreeItemAt( const FreeItem & item, int x, int y, in
                         }
 
                         // shade the floor in this column, if any
-                        FloorTile * floorTile = room->getFloorTileAtColumn( column );
-                        if ( floorTile != nilPointer ) {
-                                floorTile->freshShadyImage (); // begin shading with the fresh image of tile
-                                floorTile->setWantShadow( true );
-                        }
+                        FloorTile * floorTile = this->room.getFloorTileAtColumn( column );
+                        if ( floorTile != nilPointer )
+                                floorTile->refreshShadedImage (); // begin shading with the fresh image of tile
                 }
         }
 }
 
 void Mediator::shadeFreeItemsBeneathItemAt( const DescribedItem & item, int x, int y, int z )
 {
-        const std::vector < FreeItemPtr > & freeItems = room->getFreeItems ();
+        const std::vector < FreeItemPtr > & freeItems = this->room.getFreeItems ();
         for ( unsigned int i = 0 ; i < freeItems.size (); ++ i )
         {
                 FreeItem & freeItem = *( freeItems[ i ] );
@@ -379,14 +356,14 @@ void Mediator::shadeFreeItemsBeneathItemAt( const DescribedItem & item, int x, i
 
 void Mediator::castShadowOnFloor( FloorTile & floorTile )
 {
-        if ( room->getTransparencyOfShadows() >= 256 ) return ;
+        if ( this->room.getTransparencyOfShadows() >= 256 ) return ;
 
         int xCell = floorTile.getCellX ();
         int yCell = floorTile.getCellY ();
         unsigned int column = floorTile.getIndexOfColumn ();
-        unsigned int tileSize = room->getSizeOfOneTile ();
+        unsigned int tileSize = this->room.getSizeOfOneCell ();
 
-        const std::vector < std::vector < GridItemPtr > > & gridItems = room->getGridItems ();
+        const std::vector < std::vector < GridItemPtr > > & gridItems = this->room.getGridItems ();
 
         // shade with every grid item above
         for ( std::vector< GridItemPtr >::const_iterator g = gridItems[ column ].begin (); g != gridItems[ column ].end (); ++ g )
@@ -408,17 +385,17 @@ void Mediator::castShadowOnFloor( FloorTile & floorTile )
                         floorTile,
                         /* x */ ( tileSize << 1 ) * ( xCell - yCell )
                                                 - ( static_cast< int >( gridItem.getCurrentImageOfShadow().getWidth() ) >> 1 )
-                                                + room->getX0() + 1,
+                                                + this->room.getX0() + 1,
                         /* y */ tileSize * ( xCell + yCell + 1 )
                                                 - ( static_cast< int >( gridItem.getCurrentImageOfShadow().getHeight() ) >> 1 )
-                                                + room->getY0() - 1,
+                                                + this->room.getY0() - 1,
                         /* shadow */ gridItem.getCurrentImageOfShadow(),
-                        /* shading */ room->getTransparencyOfShadows()
+                        /* shading */ this->room.getTransparencyOfShadows()
                         /* transparency = 0 */
                 ) ;
         }
 
-        const std::vector < FreeItemPtr > & freeItems = room->getFreeItems ();
+        const std::vector < FreeItemPtr > & freeItems = this->room.getFreeItems ();
 
         // cast shadow from each free item above
         for ( unsigned int i = 0 ; i < freeItems.size (); ++ i )
@@ -445,14 +422,14 @@ void Mediator::castShadowOnFloor( FloorTile & floorTile )
 
                         ShadowCaster::castShadowOnFloor (
                                 floorTile,
-                                /* x */ ( ( freeItem.getX() - freeItem.getY() ) << 1 ) + room->getX0()
+                                /* x */ ( ( freeItem.getX() - freeItem.getY() ) << 1 ) + this->room.getX0()
                                                 + freeItem.getWidthX() + freeItem.getWidthY()
                                                 - ( static_cast< int >( freeItem.getCurrentImageOfShadow().getWidth() ) >> 1 ) - 1,
-                                /* y */ freeItem.getX() + freeItem.getY() + room->getY0()
+                                /* y */ freeItem.getX() + freeItem.getY() + this->room.getY0()
                                                 + ( ( freeItem.getWidthX() - freeItem.getWidthY() + 1 ) >> 1 )
                                                 - ( static_cast< int >( freeItem.getCurrentImageOfShadow().getHeight() ) >> 1 ),
                                 /* shadow */ freeItem.getCurrentImageOfShadow(),
-                                /* shading */ room->getTransparencyOfShadows(),
+                                /* shading */ this->room.getTransparencyOfShadows(),
                                 /* transparency */ freeItem.getTransparency()
                         ) ;
                 }
@@ -461,12 +438,12 @@ void Mediator::castShadowOnFloor( FloorTile & floorTile )
 
 void Mediator::castShadowOnGridItem( GridItem & gridItem )
 {
-        if ( room->getTransparencyOfShadows() >= 256 ) return ;
+        if ( this->room.getTransparencyOfShadows() >= 256 ) return ;
 
-        int tileSize = room->getSizeOfOneTile ();
+        int tileSize = this->room.getSizeOfOneCell ();
         int column = gridItem.getColumnOfGrid() ;
 
-        const std::vector < std::vector < GridItemPtr > > & gridItems = room->getGridItems ();
+        const std::vector < std::vector < GridItemPtr > > & gridItems = this->room.getGridItems ();
 
         // shade with grid items it may have above
         for ( std::vector< GridItemPtr >::const_iterator g = gridItems[ column ].begin(); g != gridItems[ column ].end(); ++ g )
@@ -501,13 +478,13 @@ void Mediator::castShadowOnGridItem( GridItem & gridItem )
                                                 + heightOfItemImage - tileSize - gridItem.getHeight()
                                                 - ( heightOfAboveShadow >> 1 ),
                                 /* shadow */ aboveItem.getCurrentImageOfShadow(),
-                                /* shading */ room->getTransparencyOfShadows()
+                                /* shading */ this->room.getTransparencyOfShadows()
                                 /* transparency = 0 */
                         ) ;
                 }
         }
 
-        const std::vector < FreeItemPtr > & freeItems = room->getFreeItems ();
+        const std::vector < FreeItemPtr > & freeItems = this->room.getFreeItems ();
 
         // cast shadow from each free item above
         for ( unsigned int i = 0 ; i < freeItems.size (); ++ i )
@@ -549,7 +526,7 @@ void Mediator::castShadowOnGridItem( GridItem & gridItem )
                                                         - ( heightOfAboveShadow >> 1 )
                                                         - gridItem.getZ() - gridItem.getHeight(),
                                         /* shadow */ freeItem.getCurrentImageOfShadow(),
-                                        /* shading */ room->getTransparencyOfShadows(),
+                                        /* shading */ this->room.getTransparencyOfShadows(),
                                         /* transparency */ freeItem.getTransparency()
                                 ) ;
                         }
@@ -559,11 +536,11 @@ void Mediator::castShadowOnGridItem( GridItem & gridItem )
 
 void Mediator::castShadowOnFreeItem( FreeItem & freeItem )
 {
-        if ( room->getTransparencyOfShadows() >= 256 ) return ;
+        if ( this->room.getTransparencyOfShadows() >= 256 ) return ;
 
-        const std::vector < std::vector < GridItemPtr > > & gridItems = room->getGridItems ();
+        const std::vector < std::vector < GridItemPtr > > & gridItems = this->room.getGridItems ();
 
-        int tileSize = room->getSizeOfOneTile ();
+        int tileSize = this->room.getSizeOfOneCell ();
 
         // the range of cells where this item is
         int xStart = freeItem.getX() / tileSize;
@@ -575,7 +552,7 @@ void Mediator::castShadowOnFreeItem( FreeItem & freeItem )
         for ( int yCell = yStart; yCell <= yEnd; yCell++ ) {
                 for ( int xCell = xStart; xCell <= xEnd; xCell++ )
                 {
-                        int column = yCell * room->getTilesOnX() + xCell;
+                        int column = yCell * this->room.getCellsAlongX() + xCell;
 
                         for ( std::vector< GridItemPtr >::const_iterator g = gridItems[ column ].begin (); g != gridItems[ column ].end (); ++ g )
                         {
@@ -606,7 +583,7 @@ void Mediator::castShadowOnFreeItem( FreeItem & freeItem )
                                                                 - freeItem.getZ() - freeItem.getHeight()
                                                                 - ( heightOfAboveShadow >> 1 ) - 1,
                                                 /* shadow */ gridItem.getCurrentImageOfShadow(),
-                                                /* shading */ room->getTransparencyOfShadows()
+                                                /* shading */ this->room.getTransparencyOfShadows()
                                                 /* transparency = 0 */
                                         ) ;
                                 }
@@ -614,7 +591,7 @@ void Mediator::castShadowOnFreeItem( FreeItem & freeItem )
                 }
         }
 
-        const std::vector < FreeItemPtr > & freeItems = room->getFreeItems ();
+        const std::vector < FreeItemPtr > & freeItems = this->room.getFreeItems ();
 
         // cast shadow from the free items above
         for ( unsigned int i = 0 ; i < freeItems.size (); ++ i )
@@ -654,7 +631,7 @@ void Mediator::castShadowOnFreeItem( FreeItem & freeItem )
                                                         + ( ( aboveItem.getWidthX() - aboveItem.getWidthY()
                                                                 - heightOfAboveShadow ) >> 1 ),
                                         /* shadow */ aboveItem.getCurrentImageOfShadow(),
-                                        /* shading */ room->getTransparencyOfShadows(),
+                                        /* shading */ this->room.getTransparencyOfShadows(),
                                         /* transparency */ freeItem.getTransparency()
                                 );
                         }
@@ -668,7 +645,7 @@ void Mediator::maskFreeItem( FreeItem & freeItem )
         // for sorted list there’s no masking with the previous items
 
         // look for the item
-        const std::vector < FreeItemPtr > & allFreeItems = room->getFreeItems ();
+        const std::vector < FreeItemPtr > & allFreeItems = this->room.getFreeItems ();
         std::vector< FreeItemPtr >::const_iterator fi = allFreeItems.begin ();
         while ( fi != allFreeItems.end () ) {
                 if ( freeItem.getUniqueName() == ( *fi )->getUniqueName() ) break ;
@@ -711,19 +688,19 @@ void Mediator::maskFreeItem( FreeItem & freeItem )
 
         if ( ! freeItem.getWantMask().isFalse() )
         {
-                const std::vector < std::vector < GridItemPtr > > & gridItems = room->getGridItems ();
+                const std::vector < std::vector < GridItemPtr > > & gridItems = this->room.getGridItems ();
 
-                int xStart = freeItem.getX() / room->getSizeOfOneTile() ;
-                int xEnd = 1 + ( freeItem.getX() + freeItem.getWidthX() - 1 ) / room->getSizeOfOneTile() ;
-                int yStart = 1 + freeItem.getY() / room->getSizeOfOneTile ();
-                int yEnd = ( freeItem.getY() - freeItem.getWidthY() + 1 ) / room->getSizeOfOneTile() ;
+                int xStart = freeItem.getX() / this->room.getSizeOfOneCell() ;
+                int xEnd = 1 + ( freeItem.getX() + freeItem.getWidthX() - 1 ) / this->room.getSizeOfOneCell() ;
+                int yStart = 1 + freeItem.getY() / this->room.getSizeOfOneCell ();
+                int yEnd = ( freeItem.getY() - freeItem.getWidthY() + 1 ) / this->room.getSizeOfOneCell() ;
 
                 do {
                         unsigned int i = 0;
 
-                        while ( ( xStart + i < room->getTilesOnX() ) && ( yStart + i < room->getTilesOnY() ) )
+                        while ( ( xStart + i < this->room.getCellsAlongX() ) && ( yStart + i < this->room.getCellsAlongY() ) )
                         {
-                                int column = room->getTilesOnX() * ( yStart + i ) + xStart + i ;
+                                int column = this->room.getCellsAlongX() * ( yStart + i ) + xStart + i ;
 
                                 // behind grid items
                                 for ( std::vector< GridItemPtr >::const_iterator g = gridItems[ column ].begin (); g != gridItems[ column ].end (); ++ g )
@@ -732,8 +709,8 @@ void Mediator::maskFreeItem( FreeItem & freeItem )
 
                                         if ( gridItem.doGraphicsOverlap( freeItem ) )
                                         {
-                                                int gridItemX = static_cast< int >( ( xStart + i ) * room->getSizeOfOneTile() ) ;
-                                                int gridItemYMinusWidthY = static_cast< int >( ( yStart + i ) * room->getSizeOfOneTile() ) - 1 ;
+                                                int gridItemX = static_cast< int >( ( xStart + i ) * this->room.getSizeOfOneCell() ) ;
+                                                int gridItemYMinusWidthY = static_cast< int >( ( yStart + i ) * this->room.getSizeOfOneCell() ) - 1 ;
 
                                                 if ( gridItemX >= ( freeItem.getX() + freeItem.getWidthX() ) ||
                                                         ( gridItemYMinusWidthY >= freeItem.getY() ) ||
@@ -764,7 +741,7 @@ void Mediator::maskFreeItem( FreeItem & freeItem )
 DescribedItemPtr Mediator::findItemByUniqueName( const std::string & uniqueName )
 {
         // first look for a free item
-        const std::vector < FreeItemPtr > & allFreeItems = room->getFreeItems ();
+        const std::vector < FreeItemPtr > & allFreeItems = this->room.getFreeItems ();
         for ( unsigned int f = 0 ; f < allFreeItems.size () ; ++ f )
         {
                 const FreeItemPtr & item = allFreeItems[ f ];
@@ -773,7 +750,7 @@ DescribedItemPtr Mediator::findItemByUniqueName( const std::string & uniqueName 
         }
 
         // then look for a grid item
-        const std::vector < std::vector < GridItemPtr > > & gridItems = room->getGridItems ();
+        const std::vector < std::vector < GridItemPtr > > & gridItems = this->room.getGridItems ();
         for ( unsigned int column = 0; column < gridItems.size(); ++ column ) {
                 for ( std::vector< GridItemPtr >::const_iterator g = gridItems[ column ].begin (); g != gridItems[ column ].end (); ++ g )
                 {
@@ -788,7 +765,7 @@ DescribedItemPtr Mediator::findItemByUniqueName( const std::string & uniqueName 
 DescribedItemPtr Mediator::findItemOfKind( const std::string & kind )
 {
         // look for a free item
-        const std::vector < FreeItemPtr > & allFreeItems = room->getFreeItems ();
+        const std::vector < FreeItemPtr > & allFreeItems = this->room.getFreeItems ();
         for ( unsigned int f = 0 ; f < allFreeItems.size () ; ++ f )
         {
                 const FreeItemPtr & item = allFreeItems[ f ];
@@ -797,7 +774,7 @@ DescribedItemPtr Mediator::findItemOfKind( const std::string & kind )
         }
 
         // look for a grid item
-        const std::vector < std::vector < GridItemPtr > > & gridItems = room->getGridItems ();
+        const std::vector < std::vector < GridItemPtr > > & gridItems = this->room.getGridItems ();
         for ( unsigned int column = 0; column < gridItems.size (); ++ column ) {
                 for ( std::vector< GridItemPtr >::const_iterator g = gridItems[ column ].begin (); g != gridItems[ column ].end (); ++ g )
                 {
@@ -812,7 +789,7 @@ DescribedItemPtr Mediator::findItemOfKind( const std::string & kind )
 DescribedItemPtr Mediator::findItemBehavingAs( const std::string & behavior )
 {
         // look for a free item
-        const std::vector < FreeItemPtr > & allFreeItems = room->getFreeItems ();
+        const std::vector < FreeItemPtr > & allFreeItems = this->room.getFreeItems ();
         for ( unsigned int f = 0 ; f < allFreeItems.size () ; ++ f )
         {
                 const FreeItemPtr & item = allFreeItems[ f ];
@@ -821,7 +798,7 @@ DescribedItemPtr Mediator::findItemBehavingAs( const std::string & behavior )
         }
 
         // look for a grid item
-        const std::vector < std::vector < GridItemPtr > > & gridItems = room->getGridItems ();
+        const std::vector < std::vector < GridItemPtr > > & gridItems = this->room.getGridItems ();
         for ( unsigned int column = 0; column < gridItems.size (); ++ column ) {
                 for ( std::vector< GridItemPtr >::const_iterator g = gridItems[ column ].begin (); g != gridItems[ column ].end (); ++ g )
                 {
@@ -842,7 +819,7 @@ bool Mediator::collectCollisionsWith ( const std::string & uniqueNameOfItem )
         if ( item->isIgnoringCollisions () ) return false ;
 
         // look for collisions with free items
-        const std::vector < FreeItemPtr > & allFreeItems = room->getFreeItems ();
+        const std::vector < FreeItemPtr > & allFreeItems = this->room.getFreeItems ();
 
         for ( unsigned int f = 0 ; f < allFreeItems.size () ; ++ f )
         {
@@ -855,7 +832,7 @@ bool Mediator::collectCollisionsWith ( const std::string & uniqueNameOfItem )
         }
 
         // look for collisions with grid items
-        const std::vector < std::vector < GridItemPtr > > & gridItems = room->getGridItems ();
+        const std::vector < std::vector < GridItemPtr > > & gridItems = this->room.getGridItems ();
 
         // a grid item collides with grid items
         if ( item->whichItemClass() == "grid item" )
@@ -876,22 +853,22 @@ bool Mediator::collectCollisionsWith ( const std::string & uniqueNameOfItem )
         else if ( item->whichItemClass() == "free item" || item->whichItemClass() == "avatar item" )
         {
                 // the range of cells where the item is
-                int xStart = item->getX() / room->getSizeOfOneTile ();
-                int xEnd = 1 + ( item->getX() + item->getWidthX() - 1 ) / room->getSizeOfOneTile ();
-                int yStart = ( item->getY() - item->getWidthY() + 1 ) / room->getSizeOfOneTile ();
-                int yEnd = 1 + item->getY() / room->getSizeOfOneTile () ;
+                int xStart = item->getX() / this->room.getSizeOfOneCell ();
+                int xEnd = 1 + ( item->getX() + item->getWidthX() - 1 ) / this->room.getSizeOfOneCell ();
+                int yStart = ( item->getY() - item->getWidthY() + 1 ) / this->room.getSizeOfOneCell ();
+                int yEnd = 1 + item->getY() / this->room.getSizeOfOneCell () ;
 
                 // there are room limits by the way
                 if ( xStart < 0 ) xStart = 0;
-                if ( xEnd > static_cast< int >( room->getTilesOnX () ) ) xEnd = room->getTilesOnX();
+                if ( xEnd > static_cast< int >( this->room.getCellsAlongX () ) ) xEnd = this->room.getCellsAlongX();
                 if ( yStart < 0 ) yStart = 0;
-                if ( yEnd > static_cast< int >( room->getTilesOnY () ) ) yEnd = room->getTilesOnY();
+                if ( yEnd > static_cast< int >( this->room.getCellsAlongY () ) ) yEnd = this->room.getCellsAlongY();
 
                 // look for grid items within these cells
                 for ( int i = xStart; i < xEnd; i++ ) {
                         for ( int j = yStart; j < yEnd; j++ )
                         {
-                                std::vector< GridItemPtr > items = gridItems[ room->getTilesOnX() * j + i ] ;
+                                std::vector< GridItemPtr > items = gridItems[ this->room.getCellsAlongX() * j + i ] ;
 
                                 for ( std::vector< GridItemPtr >::const_iterator g = items.begin (); g != items.end (); ++ g )
                                 {
@@ -913,7 +890,7 @@ int Mediator::findHighestZ( const DescribedItem & item )
         int z = 0 ;
 
         // look for the highest free item in the column
-        const std::vector < FreeItemPtr > & allFreeItems = room->getFreeItems ();
+        const std::vector < FreeItemPtr > & allFreeItems = this->room.getFreeItems ();
         for ( unsigned int f = 0 ; f < allFreeItems.size () ; ++ f )
         {
                 const FreeItem & freeItem = * allFreeItems[ f ];
@@ -932,7 +909,7 @@ int Mediator::findHighestZ( const DescribedItem & item )
         }
 
         // look for the highest grid item in the column
-        const std::vector < std::vector < GridItemPtr > > & gridItems = room->getGridItems ();
+        const std::vector < std::vector < GridItemPtr > > & gridItems = this->room.getGridItems ();
 
         if ( item.whichItemClass() == "grid item" )
         {
@@ -953,16 +930,16 @@ int Mediator::findHighestZ( const DescribedItem & item )
                 const FreeItem & freeItem = dynamic_cast< const FreeItem & >( item );
 
                 // get cells where the item is
-                int xStart = freeItem.getX() / room->getSizeOfOneTile();
-                int xEnd = 1 + ( freeItem.getX() + freeItem.getWidthX() - 1 ) / room->getSizeOfOneTile() ;
-                int yStart = ( freeItem.getY() - freeItem.getWidthY() + 1 ) / room->getSizeOfOneTile() ;
-                int yEnd = 1 + freeItem.getY() / room->getSizeOfOneTile() ;
+                int xStart = freeItem.getX() / this->room.getSizeOfOneCell();
+                int xEnd = 1 + ( freeItem.getX() + freeItem.getWidthX() - 1 ) / this->room.getSizeOfOneCell() ;
+                int yStart = ( freeItem.getY() - freeItem.getWidthY() + 1 ) / this->room.getSizeOfOneCell() ;
+                int yEnd = 1 + freeItem.getY() / this->room.getSizeOfOneCell() ;
 
                 // look for grid items within these cells
                 for ( int i = xStart; i < xEnd; ++ i ) {
                         for ( int j = yStart; j < yEnd; ++ j )
                         {
-                                int column = room->getTilesOnX() * j + i ;
+                                int column = this->room.getCellsAlongX() * j + i ;
                                 for ( std::vector< GridItemPtr >::const_iterator g = gridItems[ column ].begin ();
                                                 g != gridItems[ column ].end (); ++ g )
                                 {
@@ -1055,7 +1032,7 @@ bool Mediator::activateCharacterByName( const std::string & name )
 {
         if ( getNameOfActiveCharacter() == name ) return true ; // already active
 
-        std::vector< AvatarItemPtr > charactersInRoom = this->room->getCharactersYetInRoom() ;
+        std::vector< AvatarItemPtr > charactersInRoom = this->room.getCharactersYetInRoom() ;
         for ( unsigned int i = 0 ; i < charactersInRoom.size () ; ++ i )
         {
                 AvatarItemPtr character = charactersInRoom[ i ];
@@ -1064,7 +1041,7 @@ bool Mediator::activateCharacterByName( const std::string & name )
                         this->currentlyActiveCharacter = character ;
 
                         std::cout << "character \"" << getNameOfActiveCharacter() << "\" is yet active"
-                                        << " in \"" << this->room->getNameOfRoomDescriptionFile() << "\"" << std::endl ;
+                                        << " in \"" << this->room.getNameOfRoomDescriptionFile() << "\"" << std::endl ;
 
                         return true ;
                 }
@@ -1078,7 +1055,7 @@ bool Mediator::pickNextCharacter ()
         AvatarItemPtr previousCharacter( getActiveCharacter() );
 
         // look for the next character
-        std::vector< AvatarItemPtr > charactersInRoom = room->getCharactersYetInRoom() ;
+        std::vector< AvatarItemPtr > charactersInRoom = this->room.getCharactersYetInRoom() ;
         for ( unsigned int i = 0 ; i < charactersInRoom.size () ; ++ i )
         {
                 AvatarItemPtr character = charactersInRoom[ i ];
@@ -1094,7 +1071,7 @@ bool Mediator::pickNextCharacter ()
         {
                 // see if the characters may join here
 
-                const int delta = room->getSizeOfOneTile() >> 1 ;
+                const int delta = this->room.getSizeOfOneCell() >> 1 ;
 
                 if ( ( previousCharacter->getOriginalKind() == "head" && currentCharacter->getOriginalKind() == "heels" ) ||
                                 ( previousCharacter->getOriginalKind() == "heels" && currentCharacter->getOriginalKind() == "head" ) )
@@ -1122,11 +1099,11 @@ bool Mediator::pickNextCharacter ()
                                 const std::string & behaviorOfItemInBag = heels->getBehaviorOfTakenItem( );
 
                                 // remove the simple characters
-                                this->room->removeCharacterFromRoom( *previousCharacter, false );
-                                this->room->removeCharacterFromRoom( *currentCharacter, false );
+                                this->room.removeCharacterFromRoom( *previousCharacter, false );
+                                this->room.removeCharacterFromRoom( *currentCharacter, false );
 
                                 // create the composite character
-                                this->room->placeCharacterInRoom( "headoverheels", false, x, y, z, heading );
+                                this->room.placeCharacterInRoom( "headoverheels", false, x, y, z, heading );
 
                                 // transfer an item in the handbag
                                 if ( descriptionOfItemInBag != nilPointer )
@@ -1139,7 +1116,7 @@ bool Mediator::pickNextCharacter ()
                                 unlockFreeItemsMutex ();
 
                                 std::cout << "both characters are joined into Head over Heels"
-                                                << " in room " << room->getNameOfRoomDescriptionFile() << std::endl ;
+                                                << " in room " << this->room.getNameOfRoomDescriptionFile() << std::endl ;
                                 return true;
                         }
                 }
@@ -1147,7 +1124,7 @@ bool Mediator::pickNextCharacter ()
         // is it composite character
         else if ( currentCharacter->getOriginalKind() == "headoverheels" )
         {
-                std::cout << "splitting Head over Heels in room " << room->getNameOfRoomDescriptionFile() << std::endl ;
+                std::cout << "splitting Head over Heels in room " << this->room.getNameOfRoomDescriptionFile() << std::endl ;
 
                 int x = currentCharacter->getX ();
                 int y = currentCharacter->getY ();
@@ -1161,11 +1138,11 @@ bool Mediator::pickNextCharacter ()
                 const std::string & behaviorOfItemInBag = currentCharacter->getBehaviorOfTakenItem( );
 
                 // remove the composite character
-                this->room->removeCharacterFromRoom( *currentCharacter, false );
+                this->room.removeCharacterFromRoom( *currentCharacter, false );
 
                 // create the simple characters
 
-                this->room->placeCharacterInRoom( "heels", false, x, y, z, heading );
+                this->room.placeCharacterInRoom( "heels", false, x, y, z, heading );
                 // Heels is the active character after that
 
                 if ( descriptionOfItemInBag != nilPointer )
@@ -1174,7 +1151,7 @@ bool Mediator::pickNextCharacter ()
                         getActiveCharacter()->putItemInTheBag( descriptionOfItemInBag->getKind (), behaviorOfItemInBag );
                 }
 
-                this->room->placeCharacterInRoom( "head", false, x, y, z + Room::LayerHeight, heading );
+                this->room.placeCharacterInRoom( "head", false, x, y, z + Room::LayerHeight, heading );
 
                 activateCharacterByName( ( this->lastActiveCharacterBeforeJoining == "head" ) ? "heels" : "head" );
 
@@ -1185,7 +1162,7 @@ bool Mediator::pickNextCharacter ()
                 return false ;
 
         std::cout << "swop character \"" << previousCharacter->getOriginalKind() << "\" to character \"" << getActiveCharacter()->getOriginalKind() << "\""
-                        << " in room " << room->getNameOfRoomDescriptionFile() << std::endl ;
+                        << " in room " << this->room.getNameOfRoomDescriptionFile() << std::endl ;
         return true ;
 }
 
@@ -1194,7 +1171,7 @@ void Mediator::toggleSwitchInRoom ()
         this->switchInRoomIsOn = ! this->switchInRoomIsOn ;
 
         // look for volatile and lethal free items to stop ’em
-        const std::vector < FreeItemPtr > & freeItemsInRoom = room->getFreeItems ();
+        const std::vector < FreeItemPtr > & freeItemsInRoom = this->room.getFreeItems ();
         for ( unsigned int f = 0 ; f < freeItemsInRoom.size () ; ++ f )
         {
                 const FreeItem & freeItem = * freeItemsInRoom[ f ];
@@ -1203,18 +1180,19 @@ void Mediator::toggleSwitchInRoom ()
                 {
                         std::string behavior = freeItem.getBehavior()->getNameOfBehavior ();
 
-                        if ( behavior == "behavior of disappearance on touch" || behavior == "behavior of disappearance on jump into" ||
-                                        std::find( badBoys.begin (), badBoys.end (), behavior ) != badBoys.end () )
+                        if ( behavior == behaviors::Volatile::on_contact ||
+                                        behavior.find( behaviors::Volatile::when_above ) != std::string::npos ||
+                                                std::find( badBoys.begin (), badBoys.end (), behavior ) != badBoys.end () )
                         {
-                                freeItem.getBehavior()->setCurrentActivity( this->switchInRoomIsOn
-                                                                                ? activities::Activity::Freeze
-                                                                                : activities::Activity::WakeUp );
+                                Activity freezeOrWakeUp = this->switchInRoomIsOn ? activities::Activity::Freeze
+                                                                                 : activities::Activity::WakeUp ;
+                                freeItem.getBehavior()->setCurrentActivity( freezeOrWakeUp, Motion2D::rest() );
                         }
                 }
         }
 
         // look for volatile grid items to freeze them
-        const std::vector < std::vector < GridItemPtr > > & gridItems = room->getGridItems ();
+        const std::vector < std::vector < GridItemPtr > > & gridItems = this->room.getGridItems ();
         for ( unsigned int column = 0; column < gridItems.size(); ++ column ) {
                 for ( std::vector< GridItemPtr >::const_iterator g = gridItems[ column ].begin ();
                                 g != gridItems[ column ].end (); ++ g )
@@ -1225,24 +1203,25 @@ void Mediator::toggleSwitchInRoom ()
                         {
                                 std::string behavior = gridItem.getBehavior()->getNameOfBehavior ();
 
-                                if ( behavior == "behavior of disappearance on touch" || behavior == "behavior of disappearance on jump into" )
+                                if ( behavior == behaviors::Volatile::on_contact
+                                        || behavior.find( behaviors::Volatile::when_above ) != std::string::npos )
                                 {
-                                        gridItem.getBehavior()->setCurrentActivity(
-                                                this->switchInRoomIsOn ?
-                                                        activities::Activity::Freeze :
-                                                        activities::Activity::Waiting );
+                                        Activity freezeOrWait = this->switchInRoomIsOn ?
+                                                                        activities::Activity::Freeze :
+                                                                        activities::Activity::Waiting ;
+                                        gridItem.getBehavior()->setCurrentActivity( freezeOrWait, Motion2D::rest() );
                                 }
                         }
                 }
         }
 
-        std::cout << "toggled switch in room " << getRoom()->getNameOfRoomDescriptionFile() << std::endl ;
+        std::cout << "toggled switch in room " << getRoom().getNameOfRoomDescriptionFile() << std::endl ;
 }
 
 AvatarItemPtr Mediator::getWaitingCharacter() const
 {
-        if ( this->room->isAnyCharacterStillInRoom() ) {
-                std::vector< AvatarItemPtr > charactersInRoom = this->room->getCharactersYetInRoom() ;
+        if ( this->room.isAnyCharacterStillInRoom() ) {
+                std::vector< AvatarItemPtr > charactersInRoom = this->room.getCharactersYetInRoom() ;
 
                 for ( std::vector< AvatarItemPtr >::const_iterator p = charactersInRoom.begin (); p != charactersInRoom.end (); ++ p )
                 {

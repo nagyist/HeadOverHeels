@@ -1,6 +1,6 @@
 // The free and open source remake of Head over Heels
 //
-// Copyright © 2025 Douglas Mencken dougmencken@gmail.com
+// Copyright © 2026 Douglas Mencken dougmencken@gmail.com
 // Copyright © 2008 Jorge Rodríguez Santos
 // Original game by Jon Ritman and Bernie Drummond
 //
@@ -70,6 +70,8 @@ private:
 
         void updateFinalRoom () ;
 
+        void drawMiniature ( int leftX, int topY, unsigned int squareSize ) ;
+
         /**
          * Where to draw isometric view
          */
@@ -83,7 +85,7 @@ private:
 
         Timer finalRoomTimer ;
 
-        unsigned int sizeOfTileForMiniature ;
+        unsigned int miniatureSquareSize ;
 
         bool cameraFollowsCharacter ;
 

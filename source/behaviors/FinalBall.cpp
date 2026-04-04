@@ -6,6 +6,7 @@
 #include "Moving.hpp"
 #include "Mediator.hpp"
 #include "Room.hpp"
+#include "Volatile.hpp"
 
 
 namespace behaviors
@@ -29,7 +30,7 @@ bool FinalBall::update ()
                         break;
 
                 case activities::Activity::Moving:
-                        if ( speedTimer->getValue() > thisBall.getSpeed() )
+                        if ( speedTimer->get() > thisBall.getSpeed() )
                         {
                                 speedTimer->go() ;
 
@@ -46,7 +47,7 @@ bool FinalBall::update ()
                                         thisBall.setIgnoreCollisions( true );
 
                                         thisBall.metamorphInto( "bubbles", "vanishing final ball" );
-                                        thisBall.setBehaviorOf( "behavior of disappearance in time" );
+                                        thisBall.setBehaviorOf( behaviors::Volatile::after_a_while );
                                 }
                         }
                         break;

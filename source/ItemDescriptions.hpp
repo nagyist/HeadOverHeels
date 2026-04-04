@@ -1,6 +1,6 @@
 // The free and open source remake of Head over Heels
 //
-// Copyright © 2025 Douglas Mencken dougmencken@gmail.com
+// Copyright © 2026 Douglas Mencken dougmencken@gmail.com
 // Copyright © 2008 Jorge Rodríguez Santos
 // Original game by Jon Ritman and Bernie Drummond
 //
@@ -38,6 +38,11 @@ public:
          * Read the descriptions of items from the XML file
          */
         void readDescriptionsFromFile ( const std::string & nameOfXMLFile, bool reRead = false ) ;
+
+        void readDescriptions ()
+        {
+                readDescriptionsFromFile( The_File_Full_Of_Item_Descriptions ) ;
+        }
 
         /**
          * @return the description of item or nil if there's no description for such an item

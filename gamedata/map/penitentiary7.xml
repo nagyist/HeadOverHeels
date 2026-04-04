@@ -1,6 +1,6 @@
 <room scenery="penitentiary">
-    <xTiles>9</xTiles>
-    <yTiles>7</yTiles>
+    <cells-x>9</cells-x>
+    <cells-y>7</cells-y>
     <color>white</color>
     <floorKind>plain</floorKind>
     <walls>
@@ -107,12 +107,12 @@
             <class>griditem</class>
         </item>
         <item x="2" y="1" z="0">
-            <kind>bubble-robot</kind>
+            <kind>bubbles-dalek</kind>
             <behavior>behavior of random patroling in eight directions</behavior>
             <class>freeitem</class>
         </item>
         <item x="4" y="1" z="0">
-            <kind>bubble-robot</kind>
+            <kind>bubbles-dalek</kind>
             <behavior>behavior of random patroling in eight directions</behavior>
             <class>freeitem</class>
         </item>
@@ -123,7 +123,6 @@
         </item>
         <item x="8" y="3" z="-1">
             <kind>penitentiary-door-south</kind>
-            <where>south</where>
             <class>door</class>
         </item>
     </items>

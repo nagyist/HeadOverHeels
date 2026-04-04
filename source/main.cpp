@@ -1,6 +1,6 @@
 // The free and open source remake of Head over Heels
 //
-// Copyright © 2025 Douglas Mencken dougmencken@gmail.com
+// Copyright © 2026 Douglas Mencken dougmencken@gmail.com
 // Copyright © 2008 Jorge Rodríguez Santos
 // Original game by Jon Ritman, Bernie Drummond and Guy Stevens, released by Ocean Software Ltd. in 1987
 //
@@ -182,11 +182,17 @@ int main( int argc, char** argv )
                         GamePreferences::keepThisHeight( true );
                 }
 
-                if ( options.count( "head-room" ) > 0 )
-                        GameManager::getInstance().setHeadRoom( options[ "head-room" ] );
+                if ( options.count( "head-room" ) > 0 ) {
+                        std::string headRoom = options[ "head-room" ] ;
+                        if ( ! util::stringEndsWith( headRoom, ".xml" ) ) headRoom += ".xml" ;
+                        GameManager::getInstance().setHeadRoom( headRoom );
+                }
 
-                if ( options.count( "heels-room" ) > 0 )
-                        GameManager::getInstance().setHeelsRoom( options[ "heels-room" ] );
+                if ( options.count( "heels-room" ) > 0 ) {
+                        std::string heelsRoom = options[ "heels-room" ] ;
+                        if ( ! util::stringEndsWith( heelsRoom, ".xml" ) ) heelsRoom += ".xml" ;
+                        GameManager::getInstance().setHeelsRoom( heelsRoom );
+                }
 
                 if ( options.count( "build-all-rooms" ) > 0 )
                         GameMap::setBuildEveryRoomAtOnce( true );
@@ -202,7 +208,7 @@ int main( int argc, char** argv )
         if ( newGameNoGui )
                 GameManager::getInstance().begin () ;
         else
-                gui::GuiManager::getInstance().firstMenu () ;
+                gui::GuiManager::getInstance().theVeryFirstMenu () ;
 
         GameManager::getInstance().cleanUp () ;
         gui::GuiManager::getInstance().freeSlides () ;

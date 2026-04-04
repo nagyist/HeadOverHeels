@@ -12,7 +12,7 @@
 #include "GamePreferences.hpp"
 #include "ItemDescriptions.hpp"
 #include "Color.hpp"
-#include "MayNotBePossible.hpp"
+#include "UnlikelyToHappenException.hpp"
 
 #include "ospaths.hpp"
 
@@ -38,10 +38,10 @@ GameMap & GameMap::getInstance ()
 
 GameMap::~GameMap( )
 {
-        clear() ;
+        clearMap() ;
 }
 
-/* private */ void GameMap::clear ()
+/* private */ void GameMap::clearMap ()
 {
         forgetVisitedRooms () ;
 
@@ -60,16 +60,14 @@ GameMap::~GameMap( )
         linksBetweenRooms.clear() ;
 }
 
-void GameMap::readMap ( const std::string& fileName )
+void GameMap::readMap ( const std::string & fileName )
 {
-        clear();
+        clearMap() ;
 
         tinyxml2::XMLDocument mapXml ;
         tinyxml2::XMLError result = mapXml.LoadFile( fileName.c_str () );
-        if ( result != tinyxml2::XML_SUCCESS ) {
-                std::cerr << "can’t load file \"" << fileName << "\" with the map of the game" << std::endl ;
-                return;
-        }
+        if ( result != tinyxml2::XML_SUCCESS )
+                throw UnlikelyToHappenException( "can’t load file \"" + fileName + "\" with the map of the game" );
 
 # if defined( GENERATE_ROOM_DESCRIPTIONS ) && GENERATE_ROOM_DESCRIPTIONS
 
@@ -111,7 +109,7 @@ void GameMap::readMap ( const std::string& fileName )
                                 connections->setConnectedRoomAt( howLinked[ h ], linkedRoom->FirstChild()->ToText()->Value() );
                 }
 
-                linksBetweenRooms[ fileOfRoom ] = connections ;
+                this->linksBetweenRooms[ fileOfRoom ] = connections ;
 
                 if ( GameMap::buildEveryRoomAtOnce )
                 {
@@ -171,23 +169,26 @@ void GameMap::readMap ( const std::string& fileName )
         std::cout << "read the map from " << fileName << std::endl ;
 }
 
-void GameMap::beginNewGame( const std::string & headRoom, const std::string & heelsRoom )
+void GameMap::beginNewGame( const std::string & desiredHeadRoom, const std::string & desiredHeelsRoom )
 {
-        std::cout << "GameMap::beginNewGame( \"" << headRoom << "\", \"" << heelsRoom << "\" )" << std::endl ;
+        std::cout << "GameMap::beginNewGame( \"" << desiredHeadRoom << "\", \"" << desiredHeelsRoom << "\" )" << std::endl ;
 
-        clear () ;
+        clearMap () ;
 
         GameManager & gameManager = GameManager::getInstance () ;
 
         // reset the number of lives and other info
         gameManager.getGameInfo().resetForANewGame () ;
 
-        if ( linksBetweenRooms.empty() )
+        if ( this->linksBetweenRooms.empty() )
                 readMap( ospaths::pathToFile( ospaths::sharePath() + "map", "map.xml" ) );
+
+        std::string headRoom( hasRoom( desiredHeadRoom ) ? desiredHeadRoom : "blacktooth1head.xml" );
+        std::string heelsRoom( hasRoom( desiredHeelsRoom ) ? desiredHeelsRoom : "blacktooth23heels.xml" );
 
         // head’s room
 
-        if ( linksBetweenRooms.find( headRoom ) != linksBetweenRooms.end () )
+        if ( hasRoom( headRoom ) )
         {
                 Room* firstRoom = getOrBuildRoomByFile( headRoom );
 
@@ -217,13 +218,13 @@ void GameMap::beginNewGame( const std::string & headRoom, const std::string & he
                 }
         }
         else
-                throw MayNotBePossible( "room " + headRoom + " doesn’t exist" );
+                throw UnlikelyToHappenException( "room " + headRoom + " doesn’t exist" );
 
         if ( headRoom != heelsRoom )
         {
                 // heels’ room
 
-                if ( linksBetweenRooms.find( heelsRoom ) != linksBetweenRooms.end () )
+                if ( hasRoom( heelsRoom ) )
                 {
                         Room* secondRoom = getOrBuildRoomByFile( heelsRoom );
 
@@ -243,7 +244,7 @@ void GameMap::beginNewGame( const std::string & headRoom, const std::string & he
                         }
                 }
                 else
-                        throw MayNotBePossible( "room " + heelsRoom + " doesn’t exist" );
+                        throw UnlikelyToHappenException( "room " + heelsRoom + " doesn’t exist" );
         }
 
         if ( this->activeRoom != nilPointer ) this->activeRoom->activate() ;
@@ -402,20 +403,25 @@ Room* GameMap::changeRoom ()
 
 Room* GameMap::changeRoom( const std::string & wayOfExit )
 {
-        Room* previousRoom = this->activeRoom ;
-
-        std::string fileOfPreviousRoom = previousRoom->getNameOfRoomDescriptionFile() ;
-        const ConnectedRooms * previousRoomLinks = previousRoom->getConnections() ;
+        const ConnectedRooms * connections = getActiveRoom()->getConnections() ;
 
         // look for the next room
-        std::string fileOfNextRoom = previousRoomLinks->getConnectedRoomAt( wayOfExit );
-        if ( fileOfNextRoom.empty() )
-        {       // no room there, so continue with the current one
-                return previousRoom ;
-        }
+        const std::string & nextRoom = connections->getConnectedRoomAt( wayOfExit );
+        if ( nextRoom.empty() )
+                // no room there, so continue with the current one
+                return getActiveRoom() ;
 
-        activeRoom->deactivate();
-        this->activeRoom = nilPointer;
+        return changeRoom( nextRoom, Way::exitToEntry( wayOfExit ), true );
+}
+
+Room* GameMap::changeRoom ( const std::string & fileOfNextRoom, const std::string & wayOfEntry,
+                                bool calculateEntryPosition, int entryX, int entryY, int entryZ )
+{
+        Room* previousRoom = getActiveRoom() ;
+        std::string fileOfPreviousRoom = previousRoom->getNameOfRoomDescriptionFile() ;
+
+        this->activeRoom->deactivate() ;
+        this->activeRoom = nilPointer ;
 
         SoundManager::getInstance().stopEverySound ();
 
@@ -434,19 +440,18 @@ Room* GameMap::changeRoom( const std::string & wayOfExit )
         int previousSouthBound = previousRoom->getLimitAt( "south" );
         int previousWestBound = previousRoom->getLimitAt( "west" );
 
-        const std::string exitOrientation( oldItemOfRoamer.getHeading() );
+        const std::string headingOnExit( oldItemOfRoamer.getHeading() );
 
         Room* newRoom = getOrBuildRoomByFile( fileOfNextRoom );
         assert( newRoom != nilPointer );
 
-        std::string wayOfEntry( Way::exitToEntry( wayOfExit ) );
-
-        if ( ! newRoom->isSingleRoom () )
-                wayOfEntry = newRoom->getConnections()->clarifyTheWayOfEntryToABigRoom( wayOfEntry, fileOfPreviousRoom );
+        std::string actualWayOfEntry = newRoom->isSingleRoom ()
+                                                ? wayOfEntry
+                                                : newRoom->getConnections()->clarifyTheWayOfEntryToABigRoom( wayOfEntry, fileOfPreviousRoom );
 
         std::cout << "\"" << nameOfRoamer << "\" migrates"
-                        << " from the room " << fileOfPreviousRoom << " at \"" << wayOfExit << "\""
-                        << " to the room " << fileOfNextRoom << " at \"" << wayOfEntry << "\"" << std::endl ;
+                        << " from room " << fileOfPreviousRoom << " to room " << fileOfNextRoom
+                        << ( actualWayOfEntry.find( "via" ) != std::string::npos ? " \"" : " on \"" ) << actualWayOfEntry << "\"" << std::endl ;
 
         // remove the active character from the previous room
         previousRoom->removeCharacterFromRoom( oldItemOfRoamer, true );
@@ -466,43 +471,45 @@ Room* GameMap::changeRoom( const std::string & wayOfExit )
         std::cout << "the exit coordinates from room " << fileOfPreviousRoom << " are"
                         << " x=" << exitX << " y=" << exitY << " z=" << exitZ << std::endl ;
 
-        // initially the coordinates of exit from the previous room
-        int entryX = exitX ;
-        int entryY = exitY ;
-        int entryZ = exitZ ;
+        // if not given, the entry coordinates are set to the same as the exit coordinates from the previous room
+        if ( entryX < 0 ) entryX = exitX ;
+        if ( entryY < 0 ) entryY = exitY ;
+        if ( entryZ < Room::FloorZ ) entryZ = exitZ ;
 
-        bool okayToEnter = newRoom->calculateEntryCoordinates (
-                wayOfEntry,
-                descriptionOfRoamer->getWidthX(), descriptionOfRoamer->getWidthY(),
-                previousNorthBound, previousEastBound, previousSouthBound, previousWestBound,
-                &entryX, &entryY, &entryZ
-        ) ;
-        if ( ! okayToEnter )
+        bool okayToEnter = true ;
+        if ( calculateEntryPosition )
+                okayToEnter = newRoom->calculateEntryCoordinates (
+                        actualWayOfEntry,
+                        descriptionOfRoamer->getWidthX(), descriptionOfRoamer->getWidthY(),
+                        previousNorthBound, previousEastBound, previousSouthBound, previousWestBound,
+                        &entryX, &entryY, &entryZ
+                ) ;
+
+        if ( okayToEnter )
+                std::cout << "the entry coordinates to room " << fileOfNextRoom << " are"
+                                << " x=" << entryX << " y=" << entryY << " z=" << entryZ << std::endl ;
+        else
                 std::cout << "coordinates"
                                 << " x=" << entryX << " y=" << entryY << " z=" << entryZ
                                 << " are not okay to enter room " << fileOfNextRoom << std::endl ;
-        else
-                std::cout << "the entry coordinates to room " << fileOfNextRoom << " are"
-                                << " x=" << entryX << " y=" << entryY << " z=" << entryZ << std::endl ;
 
-        // create character
-
-        if ( wayOfEntry == "via teleport" || wayOfEntry == "via second teleport" )
+        if ( actualWayOfEntry.find( "teleport" ) != std::string::npos )
                 entryZ = Room::FloorZ ;
 
-        // no taken item in new room
-        GameManager::getInstance().emptyHandbag();
+        // lose any taken item
+        GameManager::getInstance().emptyHandbag() ;
 
-        newRoom->placeCharacterInRoom( nameOfRoamer, true, entryX, entryY, entryZ, exitOrientation, "" /*///// wayOfEntry //////*/ );
+        // place the character
+        newRoom->placeCharacterInRoom( nameOfRoamer, true, entryX, entryY, entryZ, headingOnExit );
 
         addRoomAsVisited( newRoom->getNameOfRoomDescriptionFile () ) ;
 
         newRoom->getMediator()->activateCharacterByName( nameOfRoamer );
 
-        activeRoom = newRoom;
-        activeRoom->activate();
+        this->activeRoom = newRoom ;
+        this->activeRoom->activate() ;
 
-        return newRoom;
+        return newRoom ;
 }
 
 Room* GameMap::getRoomThenAddItToRoomsInPlay( const std::string& roomFile, bool markVisited )
@@ -581,15 +588,12 @@ void GameMap::addRoomInPlay( Room* whichRoom )
 {
         if ( whichRoom == nilPointer ) return ;
 
-        std::string roomFile = whichRoom->getNameOfRoomDescriptionFile();
+        const std::string & roomFile = whichRoom->getNameOfRoomDescriptionFile();
 
         if ( isRoomInPlay( whichRoom ) || findRoomInPlayByFile( roomFile ) != nilPointer )
-        {
                 std::cout << "room " << roomFile << " is already in play" << std::endl ;
-                return ;
-        }
-
-        roomsInPlay.push_back( whichRoom );
+        else
+                roomsInPlay.push_back( whichRoom );
 }
 
 void GameMap::removeRoomInPlay( Room* whichRoom )
@@ -647,7 +651,7 @@ Room* GameMap::findRoomInPlayByFile( const std::string& roomFile ) const
 
 Room* GameMap::findRoomByFile( const std::string& roomFile ) const
 {
-        for ( std::map< std::string, Room * >::const_iterator ri = gameRooms.begin () ; ri != gameRooms.end () ; ++ ri )
+        for ( std::map< std::string, Room * >::const_iterator ri = this->gameRooms.begin () ; ri != this->gameRooms.end () ; ++ ri )
         {
                 if ( ri->first == roomFile ) return ri->second ;
         }
@@ -657,16 +661,16 @@ Room* GameMap::findRoomByFile( const std::string& roomFile ) const
 
 Room* GameMap::getOrBuildRoomByFile( const std::string & roomFile )
 {
-        if ( gameRooms.empty() || linksBetweenRooms.empty() )
+        if ( this->gameRooms.empty() || this->linksBetweenRooms.empty() )
                 readMap( ospaths::pathToFile( ospaths::sharePath() + "map", "map.xml" ) );
 
-        if ( gameRooms.find( roomFile ) != gameRooms.end () )
+        if ( hasRoom( roomFile ) )
         {
                 if ( gameRooms[ roomFile ] == nilPointer )
                 {
                         Room* theRoom = RoomMaker::makeRoom( roomFile );
                         if ( theRoom != nilPointer ) {
-                                theRoom->setConnections( linksBetweenRooms[ roomFile ] );
+                                theRoom->setConnections( this->linksBetweenRooms[ roomFile ] );
                                 gameRooms[ roomFile ] = theRoom ;
                         }
                 }

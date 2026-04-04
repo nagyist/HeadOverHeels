@@ -1,6 +1,6 @@
 // The free and open source remake of Head over Heels
 //
-// Copyright © 2025 Douglas Mencken dougmencken@gmail.com
+// Copyright © 2026 Douglas Mencken dougmencken@gmail.com
 // Copyright © 2008 Jorge Rodríguez Santos
 // Original game by Jon Ritman and Bernie Drummond
 //
@@ -39,11 +39,6 @@ private:
 
         GameManager( const GameManager & ) { }
 
-protected:
-
-        /////// here?
-        static PicturePtr refreshPicture ( const std::string & nameOfPicture ) ;
-
 public:
 
         static GameManager & getInstance () {  return GameManager::instance ;  }
@@ -52,9 +47,8 @@ public:
 
         void cleanUp () ;
 
-        // if *pointerToBoolean is true it does resume(), otherwise begin()
-        // it’s for use with pthread_create
-        static void * beginOrResume ( void * pointerToBoolean ) ;
+        // it’s used for pthread_create
+        static void * beginOrResume ( void * unused ) ;
 
         static pthread_t * getThread () {  return & GameManager::theThread ;  }
 
@@ -71,6 +65,11 @@ public:
         void pause () ;
 
         void resume () ;
+
+        /**
+         * Present the automap
+         */
+        void showAutomap () ;
 
         /**
          * Eat fish, that is, begin the process to save the game
@@ -165,6 +164,10 @@ private:
 
         void resetKeyMoments () {  this->keyMoments.resetAll() ;  }
 
+        bool isGameRunning () {  return this->gameIsRunning ;  }
+
+        void itIsGameOver () {  this->gameIsRunning = false ;  }
+
 public:
 
         bool areLivesInexhaustible () const {  return vidasInfinitas ;  }
@@ -212,6 +215,8 @@ private:
         static pthread_t theThread ;
 
         static bool threadIsRunning ;
+
+        bool gameIsRunning ;
 
         GameInfo theInfo ;
 

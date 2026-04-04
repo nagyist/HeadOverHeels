@@ -1,6 +1,6 @@
 // The free and open source remake of Head over Heels
 //
-// Copyright © 2025 Douglas Mencken dougmencken@gmail.com
+// Copyright © 2026 Douglas Mencken dougmencken@gmail.com
 // Copyright © 2008 Jorge Rodríguez Santos
 // Original game by Jon Ritman and Bernie Drummond
 //
@@ -36,6 +36,9 @@ private :
         // the height, or width along the z, of this item in free units
         unsigned int height ;
 
+        // the sequences of pictures of item’s shadow
+        std::map< std::string, std::vector< NamedPicturePtr > > shadows ;
+
         // whether to ignore that this item collides with something
         bool ignoreCollisions ;
 
@@ -43,7 +46,7 @@ private :
          * The image of this item which is okay to draw together with other items.
          * It has shadows coming from the items around, and for a free item it is also masked
          */
-        autouniqueptr< Picture > processedImage ;
+        autouniqueptr< NamedPicture > processedImage ;
 
         Timer animationTimer ;
 
@@ -55,7 +58,7 @@ protected :
                 , originalKind( description.getKind () )
                 , height( description.getHeight() )
                 , ignoreCollisions( false )
-                , processedImage( new Picture( description.getWidthOfFrame(), description.getHeightOfFrame() ) )
+                , processedImage( new NamedPicture( description.getWidthOfFrame(), description.getHeightOfFrame() ) )
         {
                 setUniqueName( this->originalKind + "." + util::makeRandomString( 12 ) );
 
@@ -70,14 +73,36 @@ protected :
                 , originalKind( replicateMe.originalKind )
                 , height( replicateMe.height )
                 , ignoreCollisions( replicateMe.ignoreCollisions )
-                , processedImage( new Picture( * replicateMe.processedImage ) )
+                , processedImage( new NamedPicture( * replicateMe.processedImage ) )
         {
+                for ( std::map< std::string, std::vector< NamedPicturePtr > >::const_iterator mi = replicateMe.shadows.begin(); mi != replicateMe.shadows.end() ; ++ mi )
+                        for ( std::vector< NamedPicturePtr >::const_iterator pi = mi->second.begin() ; pi != mi->second.end() ; ++ pi )
+                                this->shadows[ mi->first ].push_back( NamedPicturePtr( new NamedPicture( ( * pi )->getAllegroPict () ) ) );
+
                 this->animationTimer.go() ;
         }
 
-        virtual void updateImage () {  freshProcessedImage() ;  }
+        bool isAtExtraFrame () const {  return getCurrentFrameSequence() == "extra" ;  }
 
-        virtual void updateShadow () { }
+        virtual unsigned int firstFrame () const
+        {
+                return isAtExtraFrame() ? getCurrentFrame() : AbstractItem::firstFrame() ;
+        }
+
+        virtual unsigned int lastFrame () const
+        {
+                return isAtExtraFrame() ? getCurrentFrame() : AbstractItem::lastFrame() ;
+        }
+
+        NamedPicture & getNthShadowIn ( const std::string & sequence, unsigned int n ) const /* throws NoSuchPictureException */ ;
+
+        virtual void clearFrames ()
+        {
+                AbstractItem::clearFrames() ;
+                this->shadows.clear ();
+        }
+
+        virtual void updateImage () {  freshProcessedImage() ;  }
 
 public :
 
@@ -95,7 +120,7 @@ public :
         /**
          * Metamorph into another kind of item, such as into bubbles when a character teleports
          */
-        virtual void metamorphInto ( const std::string & newKind, const std::string & initiatedBy ) ;
+        virtual void metamorphInto ( const std::string & newKind, const std::string & causedBy ) ;
 
         bool isMetamorphed () const {  return getKind() != getOriginalKind() ;  }
 
@@ -169,7 +194,7 @@ public :
         bool isIgnoringCollisions () const {  return this->ignoreCollisions ;  }
         bool isNotIgnoringCollisions () const {  return ! this->ignoreCollisions ;  }
 
-        Picture & getProcessedImage () const {  return * this->processedImage ;  }
+        NamedPicture & getProcessedImage () const {  return * this->processedImage ;  }
 
         virtual void freshProcessedImage () ;
 
@@ -186,7 +211,13 @@ public :
                 return isAtExtraFrame() ? true : AbstractItem::isAnimationFinished() ;
         }
 
-        virtual void addFrameTo ( const std::string & sequence, Picture *const frame )
+        const NamedPicture & getCurrentImageOfShadowIn ( const std::string & sequence ) const
+                {  return getNthShadowIn( sequence, getCurrentFrame() ) ;  }
+
+        const NamedPicture & getCurrentImageOfShadow () const
+                {  return getCurrentImageOfShadowIn( getCurrentFrameSequence() ) ;  }
+
+        virtual void addFrameTo ( const std::string & sequence, NamedPicture *const frame )
         {
                 if ( sequence == "extra" )
                         AbstractItem::addFrameTo( "extra", frame );
@@ -209,42 +240,40 @@ public :
                 }
         }
 
-        virtual void addFrameOfShadowTo ( const std::string & sequence, Picture *const frame )
+        virtual void addFrameOfShadowTo ( const std::string & sequence, NamedPicture *const frame )
         {
                 if ( sequence == "extra" )
-                        AbstractItem::addFrameOfShadowTo( "extra", frame );
+                        addShadowTo( "extra", frame );
                 else {
                         unsigned int howManyOrientations = getDescriptionOfItem().howManyOrientations() ;
                         if ( howManyOrientations == 1 ) {
-                                AbstractItem::addFrameOfShadowTo( "south", frame );
-                                AbstractItem::addFrameOfShadowTo( "west", frame );
-                                AbstractItem::addFrameOfShadowTo( "north", frame );
-                                AbstractItem::addFrameOfShadowTo( "east", frame );
+                                addShadowTo( "south", frame );
+                                addShadowTo( "west", frame );
+                                addShadowTo( "north", frame );
+                                addShadowTo( "east", frame );
                         }
-                        else {
-                                AbstractItem::addFrameOfShadowTo( sequence, frame );
+                        else if ( ! sequence.empty() ) {
+                                addShadowTo( sequence, frame );
 
                                 if ( howManyOrientations == 2 ) {
-                                             if ( sequence == "south" ) AbstractItem::addFrameOfShadowTo( "north", frame );
-                                        else if ( sequence == "west"  ) AbstractItem::addFrameOfShadowTo( "east", frame );
+                                             if ( sequence == "south" ) addShadowTo( "north", frame );
+                                        else if ( sequence == "west"  ) addShadowTo( "east", frame );
                                 }
                         }
                 }
         }
 
+        bool hasShadow () const {  return ! this->shadows.empty() ;  }
+
 private :
 
         void readGraphicsOfItem () ;
 
-        /**
-         * Extract frames for this item from the picture file
-         */
-        void createFrames () ;
+        void checkFrames () ;
 
-        /**
-         * Extract frames for the shadow of this item from the picture file
-         */
-        void createShadowFrames () ;
+        void makeFrames () ;
+
+        void makeShadowFrames () ;
 
         // returns the various orientations of this item’s graphics
         //
@@ -269,7 +298,10 @@ private :
                 return orientations ;
         }
 
-        bool isAtExtraFrame () const {  return getCurrentFrameSequence() == "extra" ;  }
+        void addShadowTo ( const std::string & sequence, NamedPicture *const frame )
+        {
+                this->shadows[ sequence ].push_back( NamedPicturePtr( frame ) ) ;
+        }
 
 } ;
 

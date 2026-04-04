@@ -1,6 +1,6 @@
 // The free and open source remake of Head over Heels
 //
-// Copyright © 2025 Douglas Mencken dougmencken@gmail.com
+// Copyright © 2026 Douglas Mencken dougmencken@gmail.com
 // Copyright © 2008 Jorge Rodríguez Santos
 // Original game by Jon Ritman and Bernie Drummond
 //
@@ -36,7 +36,7 @@ public:
         /**
          * @return seconds since the last go()
          */
-        double getValue () ;
+        double get () ;
 
         /**
          * Set the timer to the value of that another timer aka synchronise

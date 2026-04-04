@@ -1,6 +1,6 @@
 // The free and open source remake of Head over Heels
 //
-// Copyright © 2025 Douglas Mencken dougmencken@gmail.com
+// Copyright © 2026 Douglas Mencken dougmencken@gmail.com
 // Copyright © 2008 Jorge Rodríguez Santos
 // Original game by Jon Ritman and Bernie Drummond
 //
@@ -21,7 +21,7 @@ public:
 
         Activity( unsigned int business ) : activity( business ) {}
 
-        Activity( const Activity & copyMe ) : activity( copyMe.activity ) {}
+        Activity( const Activity & that ) : activity( that.activity ) {}
 
         Activity& operator = ( const Activity & copyMe ) {
                 activity = copyMe.activity ;
@@ -59,13 +59,11 @@ public: /* constants */
 
         static const unsigned int Dragged                       = 180 ;
 
-        static const unsigned int CancelDragging                = 190 ;
+        static const unsigned int BeginTeletransportation       = 250 ;
+        static const unsigned int EndTeletransportation         = 260 ;
 
-        static const unsigned int BeginTeletransportation       = 222 ;
-        static const unsigned int EndTeletransportation         = 234 ;
-
-        static const unsigned int Freeze                        = 271 ;
-        static const unsigned int WakeUp                        = 272 ;
+        static const unsigned int Freeze                        = 280 ;
+        static const unsigned int WakeUp                        = 290 ;
 
         static const unsigned int MetLethalItem                 = 303 ;
 

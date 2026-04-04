@@ -16,7 +16,7 @@
 #include "Bonus.hpp"
 #include "Switch.hpp"
 #include "Teleport.hpp"
-#include "Trampoline.hpp"
+#include "SpringStool.hpp"
 #include "Turn.hpp"
 #include "Volatile.hpp"
 #include "FinalBall.hpp"
@@ -105,7 +105,7 @@ autouniqueptr< Behavior > CreatorOfBehaviors::createBehaviorByName( AbstractItem
                         behaviorToReturn = new ThereAndBack( free, behavior, true );
                 else
                 if ( behavior == "behavior of spring stool" )
-                        behaviorToReturn = new Trampoline( free, behavior );
+                        behaviorToReturn = new SpringStool( free, behavior );
                 else
                 if ( behavior == "behavior of move then turn left and move"
                                 || behavior == "behavior of move then turn right and move" )
@@ -127,7 +127,7 @@ autouniqueptr< Behavior > CreatorOfBehaviors::createBehaviorByName( AbstractItem
 
         if ( behaviorToReturn == nilPointer ) // none of the above
         {
-                if ( behavior.find( "disappearance" ) != std::string::npos /* && item.whichItemClass() == "described item" */ )
+                if ( behavior.find( "vanishing" ) != std::string::npos /* && item.whichItemClass() == "described item" */ )
                         behaviorToReturn = new Volatile( dynamic_cast< ::DescribedItem & >( item ), behavior );
                 else
                 if ( behavior.empty () || behavior == "still" || behavior == "behavior of bubbles" )

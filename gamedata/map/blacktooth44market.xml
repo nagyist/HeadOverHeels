@@ -1,6 +1,6 @@
 <room scenery="market">
-    <xTiles>7</xTiles>
-    <yTiles>6</yTiles>
+    <cells-x>7</cells-x>
+    <cells-y>6</cells-y>
     <color>white.reduced</color>
     <floorKind>plain</floorKind>
     <walls>
@@ -56,7 +56,6 @@
     <items>
         <item x="6" y="2" z="-1">
             <kind>market-door-south</kind>
-            <where>south</where>
             <class>door</class>
         </item>
     </items>

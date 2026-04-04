@@ -1,6 +1,6 @@
 <room scenery="byblos">
-    <xTiles>8</xTiles>
-    <yTiles>8</yTiles>
+    <cells-x>8</cells-x>
+    <cells-y>8</cells-y>
     <color>white</color>
     <floorKind>plain</floorKind>
     <walls>
@@ -71,7 +71,7 @@
             <class>griditem</class>
         </item>
         <item x="4" y="3" z="0">
-            <kind>monkey</kind>
+            <kind>monkey-dalek</kind>
             <behavior>behavior of hunter in four directions</behavior>
             <class>freeitem</class>
         </item>
@@ -82,7 +82,6 @@
         </item>
         <item x="7" y="3" z="-1">
             <kind>byblos-door-south</kind>
-            <where>south</where>
             <class>door</class>
         </item>
     </items>

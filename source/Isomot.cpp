@@ -15,13 +15,16 @@
 #include "AvatarItem.hpp"
 #include "ItemDescriptions.hpp"
 #include "Behavior.hpp"
+#include "Bonus.hpp"
+
+#include "UnlikelyToHappenException.hpp"
 
 
 Isomot::Isomot( ) :
         view( nilPointer ),
         paused( false ),
         finalRoomBuilt( false ),
-        sizeOfTileForMiniature( 3 ),
+        miniatureSquareSize( Miniature::the_default_square_size ),
         cameraFollowsCharacter( false ),
         drawOnChequerboard( false )
 {
@@ -34,8 +37,8 @@ Isomot::~Isomot( )
 
 void Isomot::binView ()
 {
-        delete view ;
-        view = nilPointer ;
+        delete this->view ;
+        this->view = nilPointer ;
 
         chequerboard.clear ();
 }
@@ -53,9 +56,9 @@ void Isomot::prepare ()
 
         // image where the isometric view is drawn
         if ( view == nilPointer )
-                view = new Picture( GamePreferences::getScreenWidth(), GamePreferences::getScreenHeight() );
+                this->view = new Picture( GamePreferences::getScreenWidth(), GamePreferences::getScreenHeight() );
         else
-                view->fillWithColor( Color::byName( "orange" ) );
+                this->view->fillWithColor( Color::byName( "orange" ) );
 
         GameMap::getInstance().binRoomsInPlay();
 }
@@ -69,7 +72,7 @@ void Isomot::beginNewGame ()
 
         GameMap::getInstance().beginNewGame( GameManager::getInstance().getHeadRoom(), GameManager::getInstance().getHeelsRoom() );
 
-        std::cout << "play new game" << std::endl ;
+        std::cout << "playing the new game" << std::endl ;
         SoundManager::getInstance().playOgg ( "music/begin.ogg", /* loop */ false );
 }
 
@@ -94,6 +97,8 @@ void Isomot::offInviolability ()
 void Isomot::pauseMe ()
 {
         IF_DEBUG( std::cout << "Isomot::pauseMe ()" << std::endl )
+
+        if ( this->paused ) return ;
 
         Room * activeRoom = GameMap::getInstance().getActiveRoom() ;
         if ( activeRoom != nilPointer )
@@ -122,8 +127,7 @@ Picture* Isomot::updateMe ()
         const allegro::Pict& previousWhere = allegro::Pict::getWhereToDraw() ;
         allegro::Pict::setWhereToDraw( view->getAllegroPict() );
 
-        if ( this->chequerboard == nilPointer )
-        {
+        if ( this->chequerboard == nilPointer ) {
                 chequerboard = PicturePtr( new Picture( view->getWidth(), view->getHeight() ) );
                 chequerboard->fillWithTransparencyChequerboard ();
         }
@@ -201,10 +205,10 @@ Picture* Isomot::updateMe ()
         const int cameraDeltaX = activeRoom->getCamera()->getOffset().getX ();
         const int cameraDeltaY = activeRoom->getCamera()->getOffset().getY ();
 
-        const Color & roomColor = Color::byName( activeRoom->getColor() );
-
-        if ( gameManager.isSimpleGraphicsSet() )
+        if ( gameManager.isSimpleGraphicsSet() ) {
+                const Color & roomColor = Color::byName( activeRoom->getColor() );
                 activeRoom->getWhereToDraw()->multiplyWithColor( roomColor );
+        }
 
         allegro::Pict::setWhereToDraw( view->getAllegroPict() );
 
@@ -213,44 +217,7 @@ Picture* Isomot::updateMe ()
                 - cameraDeltaX, - cameraDeltaY
         );
 
-        if ( gameManager.drawRoomMiniatures () )
-        {
-                // show information about the current room and draw the miniature
-
-                std::ostringstream roomTiles;
-                roomTiles << activeRoom->getTilesOnX() << "x" << activeRoom->getTilesOnY();
-
-                allegro::textOut( activeRoom->getNameOfRoomDescriptionFile(), 12, 8, roomColor.toAllegroColor() );
-                allegro::textOut( roomTiles.str(), 12, 20, roomColor.toAllegroColor() );
-
-                bool sameRoom = true ;
-                Miniature * ofThisRoom = this->miniatures.getMiniatureByName( "this" );
-                if ( ofThisRoom == nilPointer || ofThisRoom->getRoom().getNameOfRoomDescriptionFile() != activeRoom->getNameOfRoomDescriptionFile() ) {
-                        ofThisRoom = new Miniature( *activeRoom, 24, 24, this->sizeOfTileForMiniature );
-                        this->miniatures.setMiniatureForName( "this", ofThisRoom );
-                        sameRoom = false ;
-                }
-
-                static std::string sides [] = { "south", "north", "east", "west" };
-                for ( unsigned int s = 0 ; s < 4 ; ++ s ) {
-                        const std::string & roomThere = activeRoom->getConnections()->getConnectedRoomAt( sides[ s ] );
-                        if ( ! roomThere.empty () )
-                        {
-                                if ( ! sameRoom ) {
-                                        std::pair< int, int > secondRoomOffset = ofThisRoom->calculatePositionOfConnectedMiniature( sides[ s ], 0 );
-                                        this->miniatures.setMiniatureForName( sides[ s ],
-                                                                                new Miniature( * map.getOrBuildRoomByFile( roomThere ),
-                                                                                                secondRoomOffset.first, secondRoomOffset.second,
-                                                                                                sizeOfTileForMiniature ) );
-                                }
-
-                                Miniature * ofRoomThere = this->miniatures.getMiniatureByName( sides[ s ] ) ;
-                                if ( ofRoomThere != nilPointer ) ofRoomThere->draw ();
-                        }
-                }
-
-                if ( ofThisRoom != nilPointer ) ofThisRoom->draw ();
-        }
+        drawMiniature( 24, 24, this->miniatureSquareSize ) ;
 
         // show text when the infinite lives and inviolability cheats are enabled
 
@@ -272,6 +239,56 @@ Picture* Isomot::updateMe ()
         allegro::Pict::setWhereToDraw( previousWhere );
 
         return this->view ;
+}
+
+void Isomot::drawMiniature ( int leftX, int topY, unsigned int squareSize )
+{
+        if ( ! GameManager::getInstance().drawRoomMiniatures () ) return ;
+
+        GameMap & map = GameMap::getInstance () ;
+        Room * activeRoom = map.getActiveRoom() ;
+        if ( activeRoom == nilPointer ) return ;
+
+        bool sameRoom = true ;
+        Miniature * ofThisRoom = this->miniatures.getMiniatureByName( "this" );
+        if ( ofThisRoom == nilPointer ||
+                        ofThisRoom->getRoom().getNameOfRoomDescriptionFile() != activeRoom->getNameOfRoomDescriptionFile()
+                        || ofThisRoom->getSquareSize() != squareSize )
+        {
+                ofThisRoom = new Miniature( *activeRoom, squareSize, /* with room info */ true );
+                ofThisRoom->setDrawingOffset( leftX, topY );
+                this->miniatures.setMiniatureForName( "this", ofThisRoom );
+                sameRoom = false ;
+        }
+
+        const std::vector< std::string > & ways = activeRoom->getConnections()->getConnectedWays () ;
+        for ( unsigned int n = 0 ; n < ways.size() ; ++ n ) {
+                const std::string & way = ways[ n ] ;
+                const std::string & roomThere = activeRoom->getConnections()->getConnectedRoomAt( way );
+                if ( ! roomThere.empty () )
+                {
+                        if ( ! sameRoom ) {
+                                std::cout << "hey there’s a miniature connected"
+                                                << ( way.find( "via" ) != std::string::npos ? " " : " on " ) << way
+                                                << std::endl ;
+
+                                Miniature * ofThatRoom = new Miniature( * map.getOrBuildRoomByFile( roomThere ) );
+                                if ( ofThisRoom->connectMiniature( ofThatRoom, way ) )
+                                        this->miniatures.setMiniatureForName( way, ofThatRoom );
+                                /* else
+                                        std::cout << "can’t connect the miniature of room " << ofThisRoom->getRoom().getNameOfRoomDescriptionFile()
+                                                        << " and the miniature of adjacent to the \"" << way
+                                                        << "\" room " << ofThatRoom->getRoom().getNameOfRoomDescriptionFile()
+                                                        << std::endl ; */
+                        }
+
+                        Miniature * ofRoomThere = this->miniatures.getMiniatureByName( way ) ;
+                        if ( ofRoomThere != nilPointer ) ofRoomThere->draw ();
+                }
+        }
+
+        // draw the miniature
+        if ( ofThisRoom != nilPointer ) ofThisRoom->draw() ;
 }
 
 void Isomot::handleMagicKeys ()
@@ -355,18 +372,19 @@ void Isomot::handleMagicKeys ()
                 allegro::releaseKey( "w" );
         }
 
-        if ( allegro::isAltKeyPushed() && allegro::isShiftKeyPushed() && allegro::isKeyPushed( "t" ) )
+        // [ option / alt ] & [ shift ] & [ e ] to toggle playing of room entry tunes
+        if ( allegro::isAltKeyPushed() && allegro::isShiftKeyPushed() && allegro::isKeyPushed( "e" ) )
         {
                 gameManager.togglePlayMelodyOfScenery ();
 
-                std::cout << "room tunes are " ;
+                std::cout << "room entry tunes are " ;
                 if ( gameManager.playMelodyOfScenery() ) {
                         std::cout << "on" << std::endl ;
                         playTuneForScenery( activeRoom->getScenery () );
                 } else
                         std::cout << "off" << std::endl ;
 
-                allegro::releaseKey( "t" );
+                allegro::releaseKey( "e" );
         }
 
         if ( allegro::isAltKeyPushed() && allegro::isShiftKeyPushed() && allegro::isKeyPushed( "s" ) )
@@ -434,7 +452,7 @@ void Isomot::handleMagicKeys ()
                                 ) );
 
                                 activeRoom->placeCharacterInRoom( joinedCharacter, true );
-                                joinedCharacter->getBehavior()->setCurrentActivity( activities::Activity::EndTeletransportation );
+                                joinedCharacter->getBehavior()->setCurrentActivity( activities::Activity::EndTeletransportation, Motion2D::rest() );
 
                                 roomWithInactiveCharacter->removeCharacterFromRoom( *otherCharacter, true );
                                 map.removeRoomInPlay( roomWithInactiveCharacter );
@@ -444,25 +462,90 @@ void Isomot::handleMagicKeys ()
                 allegro::releaseKey( "j" );
         }
 
-        /*** THE FUTURE CHEAT /////////
         // [ option / alt ] & [ shift ] & [ h ] for a hyperspace jump to a random room on the game map
         if ( allegro::isAltKeyPushed() && allegro::isShiftKeyPushed() && allegro::isKeyPushed( "h" ) )
         {
-                std::vector< std::string > allRooms ;
-                map.getAllRoomFiles( allRooms );
-
-                const std::string & randomRoom = allRooms[ rand() % allRooms.size() ] ;
-                std::cout << "hyper-jumping to the lucky map \"" << randomRoom << "\"" << std::endl ;
-
-                AvatarItemPtr activeCharacter = activeRoom->getMediator()->getActiveCharacter() ;
-                if ( activeCharacter != nilPointer )
+                AvatarItemPtr activeCharacterInOldRoom = activeRoom->getMediator()->getActiveCharacter() ;
+                if ( activeCharacterInOldRoom != nilPointer )
                 {
-                        activeCharacter->getBehavior()->setCurrentActivity( activities::Activity::BeginTeletransportation );
-                        // ....
+                        std::vector< std::string > allRooms ;
+                        map.getAllRoomFiles( allRooms );
+
+                        const std::string & randomRoom = allRooms[ rand() % allRooms.size() ] ;
+                        std::cout << "hyper-jumping to a lucky map \"" << randomRoom << "\"" << std::endl ;
+
+                        // move the character to the top of old room
+                        const int topOfRoom = Room::LayerHeight * ( Room::MaxLayers - 1 ) ;
+                        activeCharacterInOldRoom->setZ( topOfRoom );
+                        if ( ! gameManager.charactersFly() )
+                                gameManager.setCharactersFly( true );
+
+                        Room* newRoom = map.getOrBuildRoomByFile( randomRoom );
+                        assert( newRoom != nilPointer );
+
+                        int entryX = newRoom->getXCenterForItem( activeCharacterInOldRoom->getWidthX() );
+                        int entryY = newRoom->getYCenterForItem( activeCharacterInOldRoom->getWidthY() );
+
+                        // enter that random room
+                        map.changeRoom( randomRoom, "via teleport", false, entryX, entryY, -1 );
+                        activeRoom = map.getActiveRoom() ;
+
+                        AvatarItemPtr activeCharacterInNewRoom = activeRoom->getMediator()->getActiveCharacter() ;
+                        if ( activeCharacterInNewRoom == nilPointer )
+                                throw UnlikelyToHappenException( "character \"" + activeCharacterInOldRoom->getOriginalKind()
+                                                        + "\" can’t hyperjump to a new random room" ) ;
+
+                        // move the character to the top of new room
+                        activeCharacterInNewRoom->setZ( topOfRoom );
+
+                        activeCharacterInNewRoom->getBehavior()->setCurrentActivity( activities::Activity::EndTeletransportation, Motion2D::rest() );
+                        activeCharacterInNewRoom->getBehavior()->update() ;
                 }
 
                 allegro::releaseKey( "h" );
-        } ****/
+        }
+
+        // [ option / alt ] & [ shift ] & [ t ] to instantly give characters their tools,
+        //      horn (with box of doughnuts) and handbag
+        if ( allegro::isAltKeyPushed() && allegro::isShiftKeyPushed() && allegro::isKeyPushed( "t" ) )
+        {
+                AvatarItemPtr activeCharacter = activeRoom->getMediator()->getActiveCharacter();
+                if ( activeCharacter != nilPointer ) {
+                        AvatarItem & dude = * activeCharacter ;
+
+                        if ( dude.isHead() || dude.isHeadOverHeels() ) {
+                                dude.takeMagicTool( "horn" );
+                                dude.addDonuts( behaviors::Bonus::DonutsPerBox );
+                        }
+                        if ( dude.isHeels() || dude.isHeadOverHeels() ) {
+                                dude.takeMagicTool( "handbag" );
+                        }
+
+                        AvatarItemPtr otherCharacter = AvatarItemPtr( ) ;
+                        Room* roomWithInactiveCharacter = map.getRoomOfInactiveCharacter() ;
+                        if ( roomWithInactiveCharacter != nilPointer )
+                                otherCharacter = roomWithInactiveCharacter->getMediator()->getActiveCharacter() ;
+                        else
+                                otherCharacter = activeRoom->getMediator()->getWaitingCharacter() ;
+
+                        if ( otherCharacter != nilPointer ) {
+                                AvatarItem & otherDude = * otherCharacter ;
+
+                                if ( otherDude.isHeadOverHeels() )
+                                        throw UnlikelyToHappenException( "and how did you get the waiting or inactive composite character?" ) ;
+
+                                if ( otherDude.isHeels() ) {
+                                        otherDude.takeMagicTool( "handbag" );
+                                }
+                                if ( otherDude.isHead() ) {
+                                        otherDude.takeMagicTool( "horn" );
+                                        otherDude.addDonuts( behaviors::Bonus::DonutsPerBox );
+                                }
+                        }
+                }
+
+                allegro::releaseKey( "t" );
+        }
 
         // [ option / alt ] & [ shift ] & [ l ] to liberate the current planet,
         //      the planet’s crown appears in the active room,
@@ -502,7 +585,7 @@ void Isomot::handleMagicKeys ()
                                 std::string nameOfRoomNearFinal = "blacktooth83tofreedom.xml";
                                 Room* roomWithTeleportToFinalScene = map.getRoomThenAddItToRoomsInPlay( nameOfRoomNearFinal, true );
                                 roomWithTeleportToFinalScene->placeCharacterInRoom( teleportedCharacter, true );
-                                teleportedCharacter->getBehavior()->setCurrentActivity( activities::Activity::EndTeletransportation );
+                                teleportedCharacter->getBehavior()->setCurrentActivity( activities::Activity::EndTeletransportation, Motion2D::rest() );
 
                                 activeRoom->removeCharacterFromRoom( *activeCharacter, true );
 
@@ -547,31 +630,32 @@ void Isomot::handleMagicKeys ()
                 cameraFollowsCharacter = true ;
         }
 
-        if ( allegro::isShiftKeyPushed() && allegro::isKeyPushed( "Pad -" ) )
+        if ( allegro::isShiftKeyPushed() && ( allegro::isKeyPushed( "Pad -" ) || allegro::isKeyPushed( "," ) ) )
         {
-                if ( sizeOfTileForMiniature > 2 ) sizeOfTileForMiniature --;
-                allegro::releaseKey( "Pad -" );
+                if ( this->miniatureSquareSize > 2 ) this->miniatureSquareSize -- ;
+
+                if ( allegro::isKeyPushed( "," ) ) allegro::releaseKey( "," );
+                if ( allegro::isKeyPushed( "Pad -" ) ) allegro::releaseKey( "Pad -" );
         }
-        if ( allegro::isShiftKeyPushed() && allegro::isKeyPushed( "Pad +" ) )
+        if ( allegro::isShiftKeyPushed() && ( allegro::isKeyPushed( "Pad +" ) || allegro::isKeyPushed( "." ) ) )
         {
-                if ( sizeOfTileForMiniature < 10 ) sizeOfTileForMiniature ++;
-                allegro::releaseKey( "Pad +" );
+                if ( this->miniatureSquareSize < 10 ) this->miniatureSquareSize ++ ;
+
+                if ( allegro::isKeyPushed( "." ) ) allegro::releaseKey( "." );
+                if ( allegro::isKeyPushed( "Pad +" ) ) allegro::releaseKey( "Pad +" );
         }
 
-        if ( allegro::isAltKeyPushed() && allegro::isShiftKeyPushed() && allegro::isKeyPushed( "." ) )
+        if ( allegro::isAltKeyPushed() && allegro::isShiftKeyPushed() && allegro::isKeyPushed( "/" ) )
         {
                 drawOnChequerboard = ! drawOnChequerboard ;
-                allegro::releaseKey( "." );
+                allegro::releaseKey( "/" );
         }
 }
 
 void Isomot::playTuneForScenery ( const std::string& scenery )
 {
         if ( scenery != "" && GameManager::getInstance().playMelodyOfScenery () )
-        {
                 SoundManager::getInstance().playOgg ( "music/" + scenery + ".ogg", /* loop */ false );
-        } else
-                std::cout << "( ignore melody for scenery \"" << scenery << "\" )" << std::endl ;
 }
 
 void Isomot::updateFinalRoom ()
@@ -656,7 +740,7 @@ void Isomot::updateFinalRoom ()
         }
         else
         {
-                if ( finalRoomTimer.getValue() > 4.0 /* each 4 seconds */ )
+                if ( finalRoomTimer.get() > 4.0 /* each 4 seconds */ )
                 {
                         FreeItemPtr finalBall( new FreeItem (
                                 * ItemDescriptions::descriptions().getDescriptionByKind( "ball" ),

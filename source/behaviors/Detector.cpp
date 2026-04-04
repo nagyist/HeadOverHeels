@@ -34,7 +34,7 @@ bool Detector::update ()
 
         switch ( getCurrentActivity() )
         {
-                case activities::Activity::Waiting:
+                case activities::Activity::Waiting :
                         // meet the character on the X way
                         if ( detectorItem.getX() >= activeCharacter->getX() - 1 && detectorItem.getX() <= activeCharacter->getX() + 1 )
                         {
@@ -63,10 +63,10 @@ bool Detector::update ()
                 case activities::Activity::Moving:
                         if ( ! detectorItem.isFrozen() )
                         {
-                                if ( /* is it time to move */ speedTimer->getValue() > detectorItem.getSpeed() ) {
+                                if ( /* is it time to move */ speedTimer->get() > detectorItem.getSpeed() ) {
                                         if ( ! activities::Moving::getInstance().move( *this, true ) )
                                                 // to waiting when can’t move
-                                                setCurrentActivity( activities::Activity::Waiting );
+                                                beWaiting() ;
 
                                         speedTimer->go() ;
                                 }
@@ -76,30 +76,30 @@ bool Detector::update ()
                         break;
 
                 case activities::Activity::Pushed:
-                        if ( /* is it time to move */ speedTimer->getValue() > detectorItem.getSpeed() )
+                        if ( /* is it time to move */ speedTimer->get() > detectorItem.getSpeed() )
                         {
                                 if ( ! activities::Displacing::getInstance().displace( *this, true ) )
-                                        setCurrentActivity( activities::Activity::Waiting );
+                                        beWaiting() ;
 
                                 speedTimer->go() ;
                         }
 
                         // retain a frozen item’s inactivity
                         if ( detectorItem.isFrozen() )
-                                setCurrentActivity( activities::Activity::Freeze );
+                                setCurrentActivity( activities::Activity::Freeze, Motion2D::rest() );
 
                         break;
 
                 case activities::Activity::Falling:
-                        if ( detectorItem.getZ() == 0 && ! detectorItem.getMediator()->getRoom()->hasFloor() ) {
+                        if ( detectorItem.getZ() == 0 && ! detectorItem.getMediator()->getRoom().hasFloor() ) {
                                 // disappear when at the bottom of a room without floor
                                 present = false ;
                         }
                         // is it time to fall
-                        else if ( fallTimer->getValue() > detectorItem.getWeight() )
+                        else if ( fallTimer->get() > detectorItem.getWeight() )
                         {
                                 if ( ! activities::Falling::getInstance().fall( * this ) )
-                                        setCurrentActivity( activities::Activity::Waiting );
+                                        beWaiting() ;
 
                                 fallTimer->go() ;
                         }
@@ -111,7 +111,7 @@ bool Detector::update ()
 
                 case activities::Activity::WakeUp:
                         detectorItem.setFrozen( false );
-                        setCurrentActivity( activities::Activity::Waiting );
+                        beWaiting() ;
                         break;
 
                 default:

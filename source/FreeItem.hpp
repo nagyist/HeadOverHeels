@@ -1,6 +1,6 @@
 // The free and open source remake of Head over Heels
 //
-// Copyright © 2025 Douglas Mencken dougmencken@gmail.com
+// Copyright © 2026 Douglas Mencken dougmencken@gmail.com
 // Copyright © 2008 Jorge Rodríguez Santos
 // Original game by Jon Ritman and Bernie Drummond
 //
@@ -83,6 +83,16 @@ public :
 
         void reverseHeading () ;
 
+        void toTheHeadingFrameSequence () {  setCurrentFrameSequence( getHeading() );  }
+
+        virtual void metamorphInto ( const std::string & newKind, const std::string & causedBy )
+        {
+                // the new kind may not have extra frames, like for blinking
+                if ( isAtExtraFrame() ) toTheHeadingFrameSequence() ;
+
+                DescribedItem::metamorphInto( newKind, causedBy );
+        }
+
         virtual void draw () ;
 
         virtual void freshProcessedImage () ;
@@ -127,19 +137,24 @@ public :
 
         bool isFrozen () const {  return frozen ;  }
 
-        Picture & getShadedNonmaskedImage () const {  return * shadedNonmaskedImage ;  }
+        NamedPicture & getShadedNonmaskedImage () const {  return * shadedNonmaskedImage ;  }
 
         bool isPartOfDoor () const {  return partOfDoor ;  }
 
         void setPartOfDoor ( bool isPart ) {  partOfDoor = isPart ;  }
+
+        /**
+         * When the carrier moves, the item above it (this item) also moves
+         */
+        const std::string & getCarrier () const {  return this->carrier ;  }
+
+        void setCarrier ( const std::string & itemBelow ) {  this->carrier = itemBelow ;  }
 
         static const int farFarAway = -1024 ;
 
 protected :
 
         virtual void updateImage () ;
-
-        virtual void updateShadow () ;
 
         /**
          * See if this item hits a door’s jamb, if yes it moves
@@ -172,12 +187,16 @@ private :
 
         bool partOfDoor ;
 
+        // the unique name of item below this one
+        // the item above the carrier moves along with the moving carrier
+        std::string carrier ;
+
         /**
          * Current frame of this item shaded but not masked yet
          */
-        autouniqueptr< Picture > shadedNonmaskedImage ;
+        autouniqueptr< NamedPicture > shadedNonmaskedImage ;
 
-};
+} ;
 
 typedef multiptr < FreeItem > FreeItemPtr ;
 

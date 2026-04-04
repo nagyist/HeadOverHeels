@@ -2,8 +2,9 @@
 
 gamedatasounddir = $(datadir)/@PACKAGE@/sound
 gamedatasound_DATA = adjust.wav \
-			bighead-robot.wav \
+			bigheaded-collision.wav \
 			blades.wav \
+			boing.wav \
 			bonus.wav \
 			bubbles-bug.wav \
 			conveyor.wav \
@@ -27,9 +28,8 @@ gamedatasound_DATA = adjust.wav \
 			puppy-scratch.wav \
 			push.wav \
 			quack.wav \
-			robot-collision-2.wav \
-			robot-collision.wav \
-			robot.wav \
+			diver-collision.wav \
+			charles-move.wav \
 			sink.wav \
 			siren.wav \
 			spring.wav \
@@ -39,5 +39,5 @@ gamedatasound_DATA = adjust.wav \
 			teleport-out.wav \
 			teleport.wav \
 			tools.wav \
-			trampoline.wav \
-			trumpet.wav
+			trumpet.wav \
+			robot-unused-sound.wav

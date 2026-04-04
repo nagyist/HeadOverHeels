@@ -1,6 +1,6 @@
 <room scenery="penitentiary">
-    <xTiles>17</xTiles>
-    <yTiles>7</yTiles>
+    <cells-x>17</cells-x>
+    <cells-y>7</cells-y>
     <color>white</color>
     <floorKind>plain</floorKind>
     <walls>
@@ -97,6 +97,7 @@
         </item>
         <item x="2" y="1" z="3">
             <kind>brick2</kind>
+            <behavior>vanishing when some free dude is above</behavior>
             <class>griditem</class>
         </item>
         <item x="3" y="1" z="3">
@@ -129,6 +130,7 @@
         </item>
         <item x="10" y="1" z="3">
             <kind>brick2</kind>
+            <behavior>vanishing when some free dude is above</behavior>
             <class>griditem</class>
         </item>
         <item x="11" y="1" z="3">
@@ -193,7 +195,6 @@
         </item>
         <item x="12" y="6" z="-1">
             <kind>penitentiary-door-west</kind>
-            <where>west</where>
             <class>door</class>
         </item>
     </items>

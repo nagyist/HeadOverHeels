@@ -5,6 +5,7 @@
 #include "Mediator.hpp"
 #include "InputManager.hpp"
 #include "SoundManager.hpp"
+#include "ActivityToString.hpp"
 
 
 namespace behaviors
@@ -22,18 +23,18 @@ CharacterHeels::CharacterHeels( AvatarItem & item )
         }
 
         // salto largo
-        const unsigned int highJumpPhases = 21 ;
-        for ( unsigned int i = 0; i < highJumpPhases; i++ )
+        const unsigned int bigJumpPhases = 21 ;
+        for ( unsigned int i = 0; i < bigJumpPhases; i++ )
         {
                 std::pair< int /* xy */, int /* z */ > jumpPhase( 2 , ( i < 17 ) ? 3 : -3 );
-                highJumpVector.push_back( jumpPhase );
+                bigJumpVector.push_back( jumpPhase );
         }
 
         // fotogramas de caída (falling)
-        fallFrames[ "north" ] =  8 ;
-        fallFrames[ "south" ] =  0 ;
-        fallFrames[ "east" ]  = 12 ;
-        fallFrames[ "west" ]  =  4 ;
+        fallFrames[ "south" ] = std::pair< std::string, unsigned int >( "south", 0 );
+        fallFrames[ "west" ]  = std::pair< std::string, unsigned int >( "west", 0 );
+        fallFrames[ "north" ] = std::pair< std::string, unsigned int >( "north", 0 );
+        fallFrames[ "east" ]  = std::pair< std::string, unsigned int >( "east", 0 );
 
         // activate chronometers
         speedTimer->go ();
@@ -42,47 +43,54 @@ CharacterHeels::CharacterHeels( AvatarItem & item )
 
 bool CharacterHeels::update ()
 {
+#if defined( DEBUG_ACTIVITIES ) || defined( DEBUG_WAITING )
+        std::string aboutActivity = "Heels is " + activities::ActivityToString::toString( getCurrentActivity() ) + " on update()" ;
+        std::string aboutActivityAndMotionVector = aboutActivity + " and the motion vector is " + get2DVelocityVector().toString() ;
+#endif
+
         switch ( getCurrentActivity () )
         {
                 case activities::Activity::Waiting:
+        #if defined( DEBUG_WAITING ) && DEBUG_WAITING
+                        std::cout << aboutActivity << std::endl ;
+        #endif
                         wait ();
                         break;
 
                 case activities::Activity::Automoving:
+        #if defined( DEBUG_ACTIVITIES ) && DEBUG_ACTIVITIES
+                        std::cout << aboutActivityAndMotionVector << std::endl ;
+        #endif
                         automove ();
                         break;
 
                 case activities::Activity::Moving:
+        #if defined( DEBUG_ACTIVITIES ) && DEBUG_ACTIVITIES
+                        std::cout << aboutActivityAndMotionVector << std::endl ;
+        #endif
                         move ();
                         break;
 
                 case activities::Activity::Pushed :
                 case activities::Activity::Dragged :
+        #if defined( DEBUG_ACTIVITIES ) && DEBUG_ACTIVITIES
+                        std::cout << aboutActivityAndMotionVector << std::endl ;
+        #endif
                         displace ();
                         break ;
 
-                case activities::Activity::CancelDragging:
-                        cancelDragging ();
-                        break;
-
                 case activities::Activity::Falling:
+        #if defined( DEBUG_ACTIVITIES ) && DEBUG_ACTIVITIES
+                        std::cout << aboutActivity << std::endl ;
+        #endif
                         fall ();
                         break;
 
                 case activities::Activity::Jumping :
+        #if defined( DEBUG_ACTIVITIES ) && DEBUG_ACTIVITIES
+                        std::cout << aboutActivity << std::endl ;
+        #endif
                         jump ();
-                        break;
-
-                case activities::Activity::BeginTeletransportation:
-                        enterTeletransport ();
-                        break;
-                case activities::Activity::EndTeletransportation:
-                        exitTeletransport ();
-                        break;
-
-                case activities::Activity::MetLethalItem:
-                case activities::Activity::Vanishing:
-                        collideWithALethalItem ();
                         break;
 
                 case activities::Activity::TakingItem:
@@ -113,21 +121,26 @@ void CharacterHeels::behave ()
                                 || whatDoing == activities::Activity::MetLethalItem || whatDoing == activities::Activity::Vanishing )
                 return ; // moving by inertia, teleporting, or vanishing is not controlled by the player
 
+#if defined( DEBUG_ACTIVITIES ) || defined( DEBUG_WAITING )
+        std::string aboutActivity = "Heels is " + activities::ActivityToString::toString( getCurrentActivity() ) + " on behave()" ;
+        std::string aboutActivityAndMotionVector = aboutActivity + " with the motion vector " + get2DVelocityVector().toString() ;
+#endif
+
         const InputManager & input = InputManager::getInstance ();
+        bool noItemTaken = ( avatar.getDescriptionOfTakenItem() == nilPointer );
 
         // when waiting
         if ( whatDoing == activities::Activity::Waiting /* || whatDoing == activities::Activity::Blinking */ )
         {
+        #if defined( DEBUG_WAITING ) && DEBUG_WAITING
+                std::cout << aboutActivity << std::endl ;
+        #endif
                 if ( input.takeTyped() ) {
-                        setCurrentActivity( avatar.getDescriptionOfTakenItem() == nilPointer
-                                                ? activities::Activity::TakingItem
-                                                : activities::Activity::DroppingItem );
+                        setCurrentActivity( noItemTaken ? activities::Activity::TakingItem : activities::Activity::DroppingItem, Motion2D::rest() );
                         input.releaseKeyFor( "take" );
                 }
                 else if ( input.takeAndJumpTyped() ) {
-                        setCurrentActivity( avatar.getDescriptionOfTakenItem() == nilPointer
-                                                ? activities::Activity::TakeAndJump
-                                                : activities::Activity::DropAndJump );
+                        setCurrentActivity( noItemTaken ? activities::Activity::TakeAndJump : activities::Activity::DropAndJump, Motion2D::rest() );
                         input.releaseKeyFor( "take&jump" );
                 }
                 else if ( input.jumpTyped() ) {
@@ -140,43 +153,41 @@ void CharacterHeels::behave ()
         // already moving
         else if ( whatDoing == activities::Activity::Moving )
         {
+        #if defined( DEBUG_ACTIVITIES ) && DEBUG_ACTIVITIES
+                std::cout << aboutActivityAndMotionVector << std::endl ;
+        #endif
                 if ( input.jumpTyped() ) {
                         toJumpOrTeleport ();
                 }
                 else if ( input.takeTyped() ) {
-                        setCurrentActivity( avatar.getDescriptionOfTakenItem() == nilPointer
-                                                ? activities::Activity::TakingItem
-                                                : activities::Activity::DroppingItem );
+                        setCurrentActivity( noItemTaken ? activities::Activity::TakingItem : activities::Activity::DroppingItem, Motion2D::rest() );
                         input.releaseKeyFor( "take" );
                 }
                 else if ( input.takeAndJumpTyped() ) {
-                        setCurrentActivity( avatar.getDescriptionOfTakenItem() == nilPointer
-                                                ? activities::Activity::TakeAndJump
-                                                : activities::Activity::DropAndJump );
+                        setCurrentActivity( noItemTaken ? activities::Activity::TakeAndJump : activities::Activity::DropAndJump, Motion2D::rest() );
                         input.releaseKeyFor( "take&jump" );
                 }
                 else if ( ! moveKeySetsActivity () ) {
                         // not moving is waiting
                         SoundManager::getInstance().stop( avatar.getOriginalKind(), SoundManager::activityToNameOfSound( whatDoing ) );
-                        setCurrentActivity( activities::Activity::Waiting );
+                        beWaiting() ;
                 }
         }
         // being pushed
         else if ( whatDoing == activities::Activity::Pushed )
         {
+        #if defined( DEBUG_ACTIVITIES ) && DEBUG_ACTIVITIES
+                std::cout << aboutActivityAndMotionVector << std::endl ;
+        #endif
                 if ( input.jumpTyped() ) {
-                        setCurrentActivity( activities::Activity::Jumping );
+                        setCurrentActivity( activities::Activity::Jumping, Motion2D::rest() );
                 }
                 else if ( input.takeTyped() ) {
-                        setCurrentActivity( avatar.getDescriptionOfTakenItem() == nilPointer
-                                                ? activities::Activity::TakingItem
-                                                : activities::Activity::DroppingItem );
+                        setCurrentActivity( noItemTaken ? activities::Activity::TakingItem : activities::Activity::DroppingItem, Motion2D::rest() );
                         input.releaseKeyFor( "take" );
                 }
                 else if ( input.takeAndJumpTyped() ) {
-                        setCurrentActivity( avatar.getDescriptionOfTakenItem() == nilPointer
-                                                ? activities::Activity::TakeAndJump
-                                                : activities::Activity::DropAndJump );
+                        setCurrentActivity( noItemTaken ? activities::Activity::TakeAndJump : activities::Activity::DropAndJump, Motion2D::rest() );
                         input.releaseKeyFor( "take&jump" );
                 }
                 else {
@@ -186,20 +197,22 @@ void CharacterHeels::behave ()
         // dragged by a conveyor
         else if ( whatDoing == activities::Activity::Dragged )
         {
-                if ( input.jumpTyped() ) {
-                        setCurrentActivity( activities::Activity::Jumping );
-                }
-                else {
+        #if defined( DEBUG_ACTIVITIES ) && DEBUG_ACTIVITIES
+                std::cout << aboutActivityAndMotionVector << std::endl ;
+        #endif
+                if ( input.jumpTyped() )
+                        setCurrentActivity( activities::Activity::Jumping, Motion2D::rest() );
+                else
                         handleMoveKeyWhenDragged () ;
-                }
         }
         else if ( whatDoing == activities::Activity::Jumping || whatDoing == activities::Activity::Falling )
         {
+        #if defined( DEBUG_ACTIVITIES ) && DEBUG_ACTIVITIES
+                std::cout << aboutActivity << std::endl ;
+        #endif
                 // take or drop an item when jumping or falling
                 if ( input.takeTyped() ) {
-                        setCurrentActivity( avatar.getDescriptionOfTakenItem() == nilPointer
-                                                ? activities::Activity::TakingItem
-                                                : activities::Activity::DroppingItem );
+                        setCurrentActivity( noItemTaken ? activities::Activity::TakingItem : activities::Activity::DroppingItem, Motion2D::rest() );
                         input.releaseKeyFor( "take" );
                 }
         }

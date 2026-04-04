@@ -1,6 +1,6 @@
 // The free and open source remake of Head over Heels
 //
-// Copyright © 2025 Douglas Mencken dougmencken@gmail.com
+// Copyright © 2026 Douglas Mencken dougmencken@gmail.com
 // Copyright © 2008 Jorge Rodríguez Santos
 // Original game by Jon Ritman and Bernie Drummond
 //
@@ -32,9 +32,9 @@ public:
 
         virtual ~GameMap( ) ;
 
-        void clear () ;
+        void clearMap () ;
 
-        virtual void beginNewGame ( const std::string & headRoom, const std::string & heelsRoom ) ;
+        virtual void beginNewGame ( const std::string & desiredHeadRoom, const std::string & desiredHeelsRoom ) ;
 
         virtual void beginOldGameWithCharacter ( const std::string & roomFile, const std::string & characterName,
                                                  int x, int y, int z, const std::string & heading,
@@ -43,6 +43,9 @@ public:
         Room * changeRoom () ;
 
         Room * changeRoom ( const std::string & wayOfExit ) ;
+
+        Room * changeRoom ( const std::string & fileOfNextRoom, const std::string & wayOfEntry,
+                                bool calculateEntryPosition, int entryX = -1, int entryY = -1, int entryZ = Room::FloorZ - 1 ) ;
 
         void rebuildRoom ( Room * room ) ;
 
@@ -93,6 +96,12 @@ public:
 
         Room * findRoomByFile ( const std::string& roomFile ) const ;
 
+        bool hasRoom ( const std::string & roomFile ) const
+        {
+                return ( this->linksBetweenRooms.find( roomFile ) != this->linksBetweenRooms.end () )
+                        && ( this->gameRooms.find( roomFile ) != this->gameRooms.end () ) ;
+        }
+
         Room * getOrBuildRoomByFile ( const std::string& roomFile ) ;
 
         /**
@@ -106,6 +115,9 @@ public:
 
         void parseVisitedRooms ( const std::vector< std::string > & visitedRooms ) ;
 
+        /**
+         * since std::map has no keys() method
+         */
         void getAllRoomFiles ( std::vector< std::string > & whereToCollect ) ;
 
         static void setBuildEveryRoomAtOnce ( bool allAtOnce ) {  buildEveryRoomAtOnce = allAtOnce ;  }

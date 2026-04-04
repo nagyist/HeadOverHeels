@@ -18,10 +18,10 @@ GridItem::GridItem( const DescriptionOfItem & description, int cx, int cy, int z
 
 void GridItem::updateImageOffset ( unsigned int imageWidth, unsigned int imageHeight )
 {
-        int oneTileLong = ( getMediator() != nilPointer ) ? getMediator()->getRoom()->getSizeOfOneTile() : Room::Single_Tile_Size ;
+        int oneCell = ( getMediator() != nilPointer ) ? getMediator()->getRoom().getSizeOfOneCell() : Room::single_cell_size ;
 
-        int offsetX = ( ( oneTileLong * ( cell.first - cell.second ) ) << 1 ) - ( imageWidth >> 1 ) + 1 ;
-        int offsetY = oneTileLong * ( cell.first + cell.second + 2 ) - imageHeight - this->getZ() - 1 ;
+        int offsetX = ( ( oneCell * ( cell.first - cell.second ) ) << 1 ) - ( imageWidth >> 1 ) + 1 ;
+        int offsetY = oneCell * ( cell.first + cell.second + 2 ) - imageHeight - this->getZ() - 1 ;
 
         this->imageOffset = std::pair< int, int >( offsetX, offsetY );
 }
@@ -32,12 +32,12 @@ void GridItem::draw ()
 
         if ( getTransparency() == 0 ) {
                 allegro::drawSprite( getProcessedImage().getAllegroPict(),
-                                        getMediator()->getRoom()->getX0() + getImageOffsetX(),
-                                        getMediator()->getRoom()->getY0() + getImageOffsetY() );
+                                        getMediator()->getRoom().getX0() + getImageOffsetX(),
+                                        getMediator()->getRoom().getY0() + getImageOffsetY() );
         } else {
                 allegro::drawSpriteWithTransparency( getProcessedImage().getAllegroPict(),
-                                        getMediator()->getRoom()->getX0 () + getImageOffsetX (),
-                                        getMediator()->getRoom()->getY0 () + getImageOffsetY (),
+                                        getMediator()->getRoom().getX0 () + getImageOffsetX (),
+                                        getMediator()->getRoom().getY0 () + getImageOffsetY (),
                                         static_cast < unsigned char > ( 255 - 2.55 * getTransparency() ) );
         }
 }
@@ -57,16 +57,8 @@ void GridItem::updateImage ()
         updateImageOffset ();
 
         // remask items
-        getMediator()->wantToMaskWithGridItemAt( *this, xBefore, yBefore, zBefore, imageOffsetBefore );
-        getMediator()->wantToMaskWithGridItem( *this );
-}
-
-void GridItem::updateShadow ()
-{
-        DescribedItem::updateShadow ();
-
-        // reshade items
-        getMediator()->wantShadowFromGridItem( *this );
+        getMediator()->wantMaskingWithGridItemAt( *this, xBefore, yBefore, zBefore, imageOffsetBefore );
+        getMediator()->wantMaskingWithGridItem( *this );
 }
 
 bool GridItem::addToPosition( int x, int y, int z )
@@ -99,15 +91,15 @@ bool GridItem::addToPosition( int x, int y, int z )
                 if ( ! collisionFound )
                 {
                         // change only the offset on Y because it depends on the 3D Z coordinate
-                        int newOffsetY = getMediator()->getRoom()->getSizeOfOneTile() * ( cell.first + cell.second + 2 ) - getCurrentRawImage().getHeight() - this->getZ() - 1 ;
+                        int newOffsetY = getMediator()->getRoom().getSizeOfOneCell() * ( cell.first + cell.second + 2 ) - getCurrentRawImage().getHeight() - this->getZ() - 1 ;
                         this->imageOffset = std::pair< int, int >( getImageOffsetX(), newOffsetY );
 
                         // mark to mask overlapping free items
-                        getMediator()->wantToMaskWithGridItemAt( *this, getX(), getY(), zBefore, imageOffsetBefore );
-                        getMediator()->wantToMaskWithGridItem( *this );
+                        getMediator()->wantMaskingWithGridItemAt( *this, getX(), getY(), zBefore, imageOffsetBefore );
+                        getMediator()->wantMaskingWithGridItem( *this );
 
                         // reshade items
-                        getMediator()->wantShadowFromGridItem( *this );
+                        getMediator()->castShadowFromGridItem( *this );
 
                         getMediator()->markToSortGridItems ();
                 }
@@ -126,6 +118,6 @@ bool GridItem::addToPosition( int x, int y, int z )
 unsigned int GridItem::getColumnOfGrid () const
 {
         assert( getMediator() != nilPointer );
-        return getMediator()->getRoom()->getTilesOnX() * getCellY() + getCellX();
+        return getMediator()->getRoom().getCellsAlongX() * getCellY() + getCellX();
 }
 

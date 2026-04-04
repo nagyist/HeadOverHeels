@@ -1,6 +1,6 @@
 <room scenery="egyptus">
-    <xTiles>10</xTiles>
-    <yTiles>5</yTiles>
+    <cells-x>10</cells-x>
+    <cells-y>5</cells-y>
     <color>white</color>
     <floorKind>plain</floorKind>
     <walls>
@@ -40,17 +40,14 @@
     <items>
         <item x="4" y="0" z="-1">
             <kind>egyptus-door-east</kind>
-            <where>east</where>
             <class>door</class>
         </item>
         <item x="0" y="2" z="-1">
             <kind>egyptus-door-north</kind>
-            <where>north</where>
             <class>door</class>
         </item>
         <item x="9" y="2" z="-1">
             <kind>egyptus-door-south</kind>
-            <where>south</where>
             <class>door</class>
         </item>
     </items>

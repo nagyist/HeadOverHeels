@@ -1,6 +1,6 @@
 // The free and open source remake of Head over Heels
 //
-// Copyright © 2025 Douglas Mencken dougmencken@gmail.com
+// Copyright © 2026 Douglas Mencken dougmencken@gmail.com
 // Copyright © 2008 Jorge Rodríguez Santos
 // Original game by Jon Ritman and Bernie Drummond
 //
@@ -14,7 +14,7 @@
 #include "Drawable.hpp"
 #include "Mediated.hpp"
 #include "Shady.hpp"
-#include "Picture.hpp"
+#include "NamedPicture.hpp"
 
 
 /**
@@ -26,7 +26,7 @@ class FloorTile : public Drawable, public Mediated, public Shady
 
 public:
 
-        FloorTile( int cellX, int cellY, const Picture & graphicsOfTile ) ;
+        FloorTile( int cellX, int cellY, const NamedPicture & graphicsOfTile ) ;
 
         virtual ~FloorTile( ) { }
 
@@ -55,12 +55,12 @@ private:
         /**
          * Picture of the tile
          */
-        autouniqueptr< Picture > rawImage ;
+        autouniqueptr< NamedPicture > rawImage ;
 
         /**
          * Picture of the shaded tile
          */
-        autouniqueptr< Picture > shadyImage ;
+        autouniqueptr< NamedPicture > shadedImage ;
 
 public:
 
@@ -79,15 +79,15 @@ public:
 
         int getOffsetY () const {  return offset.second ;  }
 
-        const Picture & getRawImage () const {  return * this->rawImage ;  }
+        const NamedPicture & getRawImage () const {  return * this->rawImage ;  }
 
-        const Picture & getShadyImage () const {  return * this->shadyImage ;  }
+        const NamedPicture & getShadedImage () const {  return * this->shadedImage ;  }
 
-        void setAsShadyImage ( const Picture & toCopy ) ;
+        void setShadedImage ( const Picture & toCopy ) ;
 
-        void freshShadyImage () ;
+        void refreshShadedImage () ;
 
-        static PicturePtr fullTileToPartialTile ( const Picture & fullTile, const std::string & whichPart, bool darkenPlane = true ) ;
+        static NamedPicturePtr fullTileToPartialTile ( const NamedPicture & fullTile, const std::string & whichPart, bool darkenPlane = true ) ;
 
 };
 

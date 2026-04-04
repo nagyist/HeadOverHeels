@@ -8,12 +8,20 @@
 
 #include <stack>
 
-const float delayBeforeDisappearance = 0.04 ;
-const float longDelayBeforeDisappearance = delayBeforeDisappearance * 20 ;
-
 
 namespace behaviors
 {
+
+/* static */ const std::string Volatile::on_contact = "vanishing on contact" ;
+/* static */ const std::string Volatile::when_above = "vanishing when some free dude is above" ;
+/* static */ const std::string Volatile::when_above_slower = "slowly " + when_above ;
+/* static */ const std::string Volatile::as_Head_appears = "vanishing as soon as Head appears" ;
+/* static */ const std::string Volatile::after_a_while = "vanishing after a while" ;
+
+const float delayBeforeDisappearance = 0.04 ;
+const float longDelayBeforeDisappearance = delayBeforeDisappearance * 20 ;
+const float reactionTimeToHeadAppearance = 0.5 ;
+
 
 Volatile::Volatile( DescribedItem & item, const std::string & behavior )
         : Behavior( item, behavior )
@@ -35,12 +43,12 @@ bool Volatile::update ()
                 case activities::Activity::Waiting:
                 case activities::Activity::WakeUp:
                         // for such activity it is always volatile
-                        this->solid = false;
+                        this->solid = false ;
 
                         // if it is volatile by contact and has an item above it
-                        if ( ( getNameOfBehavior () == "behavior of disappearance on touch" ||
-                                        getNameOfBehavior () == "behavior of disappearance on jump into" ||
-                                                getNameOfBehavior () == "behavior of slow disappearance on jump into" )
+                        if ( ( getNameOfBehavior() == Volatile::on_contact ||
+                                        getNameOfBehavior() == Volatile::when_above ||
+                                                getNameOfBehavior() == Volatile::when_above_slower )
                                 && ! volatileItem.canAdvanceTo( 0, 0, 1 ) )
                         {
                                 bool gone = false ;
@@ -59,9 +67,9 @@ bool Volatile::update ()
                                                 // look at whether an item above is volatile or bonus
                                                 // because that item would disappear unless it is leaning on another one
                                                 if ( atopItem->getBehavior() != nilPointer &&
-                                                        atopItem->getBehavior()->getNameOfBehavior () != "behavior of disappearance on jump into" &&
-                                                        atopItem->getBehavior()->getNameOfBehavior () != "behavior of slow disappearance on jump into" &&
-                                                        atopItem->getBehavior()->getNameOfBehavior () != "behavior of disappearance on touch" &&
+                                                        atopItem->getBehavior()->getNameOfBehavior() != Volatile::when_above &&
+                                                        atopItem->getBehavior()->getNameOfBehavior() != Volatile::when_above_slower &&
+                                                        atopItem->getBehavior()->getNameOfBehavior() != Volatile::on_contact &&
                                                         atopItem->getBehavior()->getNameOfBehavior () != "behavior of bonus" )
                                                 {
                                                         gone = true ;
@@ -81,19 +89,20 @@ bool Volatile::update ()
                                                 while ( mediator->isThereAnyCollision() )
                                                 {
                                                         DescribedItemPtr belowItem = mediator->findCollisionPop( );
+                                                        const autouniqueptr< Behavior > & belowBehavior = belowItem->getBehavior() ;
 
                                                         if ( belowItem != nilPointer ) {
                                                                 // a volatile doesn’t vanish if it is leaning~
                                                                 //     on an item without behavior, or
                                                                 //     on a non-volatile item, or
                                                                 //     on another item that is vanishing
-                                                                if ( ( belowItem->getBehavior() == nilPointer )
-                                                                        || ( belowItem->getBehavior() != nilPointer
-                                                                                && belowItem->getBehavior()->getNameOfBehavior () != "behavior of disappearance on jump into"
-                                                                                && belowItem->getBehavior()->getNameOfBehavior () != "behavior of disappearance on touch"
-                                                                                && belowItem->getBehavior()->getNameOfBehavior () != "behavior of bonus" )
-                                                                        || ( belowItem->getBehavior() != nilPointer
-                                                                                && belowItem->getBehavior()->getCurrentActivity() == activities::Activity::Vanishing ) )
+                                                                if ( ( belowBehavior == nilPointer )
+                                                                        || ( belowBehavior != nilPointer
+                                                                                && belowBehavior->getNameOfBehavior() != Volatile::when_above
+                                                                                && belowBehavior->getNameOfBehavior() != Volatile::on_contact
+                                                                                && belowBehavior->getNameOfBehavior () != "behavior of bonus" )
+                                                                        || ( belowBehavior != nilPointer
+                                                                                && belowBehavior->getCurrentActivity() == activities::Activity::Vanishing ) )
                                                                 {
                                                                         gone = false ;
                                                                 }
@@ -103,54 +112,54 @@ bool Volatile::update ()
                                 }
 
                                 if ( gone ) {
-                                        setCurrentActivity( activities::Activity::Vanishing );
+                                        vanish () ;
                                         disappearanceTimer->go() ;
                                 }
                         }
-                        // if it's a puppy which disappears when Head or the composite character is in the room
-                        else if ( getNameOfBehavior () == "behavior of disappearance as soon as Head appears" )
+                        // if it’s a puppy which disappears when Head or the composite character is in the room
+                        else if ( getNameOfBehavior() == Volatile::as_Head_appears )
                         {
                                 if ( mediator->findItemOfKind( "head" ) != nilPointer ||
                                         mediator->findItemOfKind( "headoverheels" ) != nilPointer )
                                 {
-                                        setCurrentActivity( activities::Activity::Vanishing );
+                                        vanish () ;
                                         disappearanceTimer->go() ;
                                 }
                         }
-                        // is it volatile in time
-                        else if ( getNameOfBehavior () == "behavior of disappearance in time" )
+                        // is it vanishing over time
+                        else if ( getNameOfBehavior() == Volatile::after_a_while )
                         {
                                 volatileItem.animate() ;
 
-                                if ( disappearanceTimer->getValue() > volatileItem.getDelayBetweenFrames() * volatileItem.howManyFramesInTheCurrentSequence() )
+                                if ( disappearanceTimer->get() > volatileItem.getDelayBetweenFrames() * volatileItem.howManyFramesInTheCurrentSequence() )
                                         present = false ;
                         }
                         break;
 
                 case activities::Activity::Pushed :
                         if ( ! solid ) {
-                                if ( getNameOfBehavior () == "behavior of disappearance on touch" )
+                                if ( getNameOfBehavior() == Volatile::on_contact )
                                         // pushing an item which is volatile on contact
-                                        setCurrentActivity( activities::Activity::Vanishing );
+                                        vanish () ;
                                 else
-                                if ( getNameOfBehavior () == "behavior of disappearance as soon as Head appears" ) {
+                                if ( getNameOfBehavior() == Volatile::as_Head_appears ) {
                                         if ( mediator->findItemOfKind( "head" ) != nilPointer
                                                         || mediator->findItemOfKind( "headoverheels" ) != nilPointer )
-                                                setCurrentActivity( activities::Activity::Vanishing );
+                                                // puppies teleport themselves away when they see Head
+                                                vanish () ;
                                 } else
-                                        setCurrentActivity( activities::Activity::Waiting );
+                                        beWaiting() ;
                         } else
-                                setCurrentActivity( activities::Activity::Freeze );
+                                setCurrentActivity( activities::Activity::Freeze, Motion2D::rest() );
 
                         break ;
 
-                case activities::Activity::Vanishing:
-                        if ( ( getNameOfBehavior () != "behavior of disappearance on jump into" &&
-                                        getNameOfBehavior () != "behavior of slow disappearance on jump into" &&
-                                        getNameOfBehavior () != "behavior of disappearance as soon as Head appears" ) ||
-                                ( getNameOfBehavior () == "behavior of disappearance on jump into" && disappearanceTimer->getValue() > delayBeforeDisappearance ) ||
-                                ( getNameOfBehavior () == "behavior of slow disappearance on jump into" && disappearanceTimer->getValue() > longDelayBeforeDisappearance ) ||
-                                ( getNameOfBehavior () == "behavior of disappearance as soon as Head appears" && disappearanceTimer->getValue() > 0.5 ) )
+                case activities::Activity::Vanishing :
+                        if ( ( getNameOfBehavior() != Volatile::when_above && getNameOfBehavior() != Volatile::when_above_slower &&
+                                        getNameOfBehavior() != Volatile::as_Head_appears ) ||
+                                ( getNameOfBehavior() == Volatile::when_above && disappearanceTimer->get() > delayBeforeDisappearance ) ||
+                                ( getNameOfBehavior() == Volatile::when_above_slower && disappearanceTimer->get() > longDelayBeforeDisappearance ) ||
+                                ( getNameOfBehavior() == Volatile::as_Head_appears && disappearanceTimer->get() > reactionTimeToHeadAppearance ) )
                         {
                                 SoundManager::getInstance().play( volatileItem.getKind (), "vanish" );
 
@@ -158,7 +167,7 @@ bool Volatile::update ()
                                 volatileItem.setIgnoreCollisions( true );
                                 volatileItem.changeHeightTo( 0 );
                                 volatileItem.metamorphInto( "bubbles", "vanishing volatile item" );
-                                volatileItem.setBehaviorOf( "behavior of disappearance in time" );
+                                volatileItem.setBehaviorOf( Volatile::after_a_while );
                         }
                         break;
 

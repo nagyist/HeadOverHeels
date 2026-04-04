@@ -7,7 +7,8 @@
 #include "FreeItem.hpp"
 #include "Mediator.hpp"
 #include "GameManager.hpp"
-#include "MayNotBePossible.hpp"
+#include "PoolOfPictures.hpp"
+#include "UnlikelyToHappenException.hpp"
 
 #include "util.hpp"
 #include "ospaths.hpp"
@@ -18,107 +19,61 @@
 #endif
 
 
-Door::Door( const std::string & kind, int cx, int cy, int z, const std::string & where )
+Door::Door( const std::string & kind, int cx, int cy, int z, const std::string & on )
         : kindOfDoor( kind )
         , cellX( cx )
         , cellY( cy )
-        , theZ( z )
-        , whereIsDoor( where )
-        , leftJambImage( nilPointer )
-        , rightJambImage( nilPointer )
-        , lintelImage( nilPointer )
+        , elevation( z )
+        , onWhichSide( on )
         , leftJamb( nilPointer )
         , rightJamb( nilPointer )
         , lintel( nilPointer )
 {
-        const DescriptionOfItem & whatIsLintel = * ItemDescriptions::descriptions ().getDescriptionByKind( kindOfDoor + "~lintel" );
+        // make sure the graphics of this door is loaded
 
-        // load the graphics of this door
+        const DescriptionOfItem * whatIsLintel = ItemDescriptions::descriptions().getDescriptionByKind( kind + "~lintel" );
 
-        const std::string & graphicsOfDoor = whatIsLintel.getNameOfPicturesFile () ;
-        const std::string & chosenSet = GameManager::getInstance().getChosenGraphicsSet() ;
-
-        autouniqueptr< allegro::Pict > pictureOfDoor( allegro::Pict::fromPNGFile(
-                ospaths::pathToFile( ospaths::sharePath() + chosenSet, graphicsOfDoor )
-        ) );
-        if ( ! pictureOfDoor->isNotNil() ) {
-                std::string message = "the graphics of door \"" + graphicsOfDoor + "\"" + " from set \"" + chosenSet + "\" is absent" ;
+        if ( whatIsLintel == nilPointer ) {
+                std::string message = "no description for the parts of " + kind ;
                 std::cerr << message << std::endl ;
-                throw MayNotBePossible( message ) ;
+                throw UnlikelyToHappenException( message ) ;
         }
 
-        std::string scenery = kindOfDoor.substr( 0, kindOfDoor.find( "-" ) );
+        const std::string & doorImageFile = whatIsLintel->getNameOfFramesFile() ;
+        const NamedPicturePtr & pictureOfDoor = PoolOfPictures::getPoolOfPictures().getOrLoadAndGet( doorImageFile );
 
-        // cut out the left jamb
-
-        const DescriptionOfItem & whatIsLeftJamb = * ItemDescriptions::descriptions ().getDescriptionByKind( kindOfDoor + "~leftjamb" );
-
-        leftJambImage = cutOutLeftJamb( *pictureOfDoor,
-                                        whatIsLeftJamb.getWidthX(), whatIsLeftJamb.getWidthY(), whatIsLeftJamb.getHeight(),
-                                        whatIsLintel.getWidthY(), whatIsLintel.getHeight(),
-                                        where );
-        leftJambImage->setName( "left jamb of door on " + scenery + " at " + where );
-
-        // cut out the right jamb
-
-        const DescriptionOfItem & whatIsRightJamb = * ItemDescriptions::descriptions ().getDescriptionByKind( kindOfDoor + "~rightjamb" );
-
-        rightJambImage = cutOutRightJamb( *pictureOfDoor,
-                                        whatIsRightJamb.getWidthX(), whatIsRightJamb.getWidthY(), whatIsRightJamb.getHeight(),
-                                        whatIsLintel.getWidthX(), whatIsLintel.getHeight(),
-                                        where );
-        rightJambImage->setName( "right jamb of door on " + scenery + " at " + where );
-
-        // cut out the lintel
-
-        lintelImage = cutOutLintel( *pictureOfDoor,
-                                        whatIsLintel.getWidthX(), whatIsLintel.getWidthY(), whatIsLintel.getHeight(),
-                                        whatIsLeftJamb.getWidthX(), whatIsLeftJamb.getWidthY(),
-                                        whatIsRightJamb.getWidthX(), whatIsRightJamb.getWidthY(),
-                                        where );
-        lintelImage->setName( "lintel of door on " + scenery + " at " + where );
-
-# if defined( SAVE_ITEM_FRAMES ) && SAVE_ITEM_FRAMES
-
-        leftJambImage->saveAsPNG( ospaths::homePath() );
-        rightJambImage->saveAsPNG( ospaths::homePath() );
-        lintelImage->saveAsPNG( ospaths::homePath() );
-
-# endif
-}
-
-Door::~Door()
-{
-        delete leftJambImage ;
-        delete rightJambImage ;
-        delete lintelImage ;
+        if ( pictureOfDoor == nilPointer ) {
+                std::string message = "the door graphics \"" + doorImageFile + "\" is absent" ;
+                std::cerr << message << std::endl ;
+                throw UnlikelyToHappenException( message ) ;
+        }
 }
 
 /* static */
-Picture* Door::cutOutLintel( const allegro::Pict& door, unsigned int widthX, unsigned int widthY, unsigned int height,
+NamedPicture* Door::cutOutLintel( const allegro::Pict& door, unsigned int widthX, unsigned int widthY, unsigned int height,
                                         unsigned int leftJambWidthX, unsigned int leftJambWidthY,
                                         unsigned int rightJambWidthX, unsigned int rightJambWidthY,
-                                        const std::string& at )
+                                        const std::string & on )
 {
-        bool ns = ( at == "north" || at == "south" || at == "northeast" || at == "northwest" || at == "southeast" || at == "southwest" );
+        bool ns = ( on == "north" || on == "south" || on == "northeast" || on == "northwest" || on == "southeast" || on == "southwest" );
 
-        unsigned int topWidth = ( widthX << 1 ) + ( widthY << 1 );
-        unsigned int topHeight = height + widthY + widthX;
+        unsigned int lintelWidth = ( widthX << 1 ) + ( widthY << 1 );
+        unsigned int lintelHeight = height + widthY + widthX;
 
-        Picture* top = new Picture( topWidth, topHeight );
+        NamedPicture * lintel = new NamedPicture( lintelWidth, lintelHeight );
 
         if ( ns )
         {
-                allegro::bitBlit( door, top->getAllegroPict(), 0, 0, 0, 0, topWidth, height + widthX );
+                allegro::bitBlit( door, lintel->getAllegroPict(), 0, 0, 0, 0, lintelWidth, height + widthX );
 
-                unsigned int delta = topWidth;
-                int noPixel = topWidth - ( ( rightJambWidthX + rightJambWidthY ) << 1 ) + 1;
+                unsigned int delta = lintelWidth;
+                int noPixel = lintelWidth - ( ( rightJambWidthX + rightJambWidthY ) << 1 ) + 1;
                 int yStart = noPixel;
                 int yEnd = noPixel - 1;
 
-                /////top->getAllegroPict().lockWriteOnly() ;
+                /////lintel->getAllegroPict().lockWriteOnly() ;
 
-                for ( unsigned int yPic = height + widthX; yPic < topHeight; yPic++ ) {
+                for ( unsigned int yPic = height + widthX; yPic < lintelHeight; yPic++ ) {
                         for ( unsigned int xPic = delta; xPic > 0; xPic-- )
                         {
                                 if ( yPic != height + widthX && ( static_cast< int >( xPic ) - 1 ) == noPixel )
@@ -133,28 +88,28 @@ Picture* Door::cutOutLintel( const allegro::Pict& door, unsigned int widthX, uns
                                 }
                                 else if ( yPic < height + ( widthX << 1 ) || ( static_cast< int >( xPic ) - 1 ) < yEnd )
                                 {
-                                        top->getAllegroPict().putPixelAt( xPic - 1, yPic, door.getPixelAt( xPic - 1, yPic ) );
+                                        lintel->getAllegroPict().putPixelAt( xPic - 1, yPic, door.getPixelAt( xPic - 1, yPic ) );
                                 }
                         }
 
                         delta -= 2;
                 }
 
-                /////top->getAllegroPict().unlock() ;
+                /////lintel->getAllegroPict().unlock() ;
         }
         else
         {
-                allegro::bitBlit( door, top->getAllegroPict(), 0, 0, 0, 0, topWidth, height + widthY );
+                allegro::bitBlit( door, lintel->getAllegroPict(), 0, 0, 0, 0, lintelWidth, height + widthY );
 
                 unsigned int delta = 0;
                 int noPixel = ( ( leftJambWidthX + leftJambWidthY ) << 1 ) - 2;
                 int yStart = noPixel;
                 int yEnd = noPixel + 1;
 
-                /////top->getAllegroPict().lockWriteOnly() ;
+                /////lintel->getAllegroPict().lockWriteOnly() ;
 
-                for ( unsigned int yPic = height + widthY; yPic < topHeight; yPic++ ) {
-                        for ( unsigned int xPic = delta; xPic < topWidth; xPic++ )
+                for ( unsigned int yPic = height + widthY; yPic < lintelHeight; yPic++ ) {
+                        for ( unsigned int xPic = delta; xPic < lintelWidth; xPic++ )
                         {
                                 if ( yPic != height + widthY && static_cast< int >( xPic ) == noPixel )
                                 {
@@ -168,103 +123,132 @@ Picture* Door::cutOutLintel( const allegro::Pict& door, unsigned int widthX, uns
                                 }
                                 else if ( yPic < height + ( widthY << 1 ) || static_cast< int >( xPic ) > yEnd )
                                 {
-                                        top->getAllegroPict().putPixelAt( xPic, yPic, door.getPixelAt( xPic, yPic ) );
+                                        lintel->getAllegroPict().putPixelAt( xPic, yPic, door.getPixelAt( xPic, yPic ) );
                                 }
                         }
 
                         delta += 2;
                 }
 
-                /////top->getAllegroPict().unlock() ;
+                /////lintel->getAllegroPict().unlock() ;
         }
 
-        return top;
+        return lintel ;
 }
 
 /* static */
-Picture* Door::cutOutLeftJamb( const allegro::Pict& door, unsigned int widthX, unsigned int widthY, unsigned int height,
+NamedPicture* Door::cutOutLeftJamb( const allegro::Pict& door, unsigned int widthX, unsigned int widthY, unsigned int height,
                                         /* unsigned int lintelWidthX, */ unsigned int lintelWidthY, unsigned int lintelHeight,
-                                        const std::string& at )
+                                        const std::string & on )
 {
-        bool ns = ( at == "north" || at == "south" || at == "northeast" || at == "northwest" || at == "southeast" || at == "southwest" );
+        bool ns = ( on == "north" || on == "south" || on == "northeast" || on == "northwest" || on == "southeast" || on == "southwest" );
         unsigned int fixWidth = ( ns ? 7 : 0 );
         int fixY = ( ns ? -1 : 0 );
 
-        Picture* left = new Picture( ( widthX << 1 ) + fixWidth + ( widthY << 1 ) , height + widthY + widthX ) ;
+        NamedPicture * leftJamb = new NamedPicture( ( widthX << 1 ) + fixWidth + ( widthY << 1 ) , height + widthY + widthX ) ;
 
-        allegro::bitBlit( door, left->getAllegroPict(), fixY, lintelHeight + lintelWidthY - widthY + fixY, 0, 0, left->getWidth(), left->getHeight() );
+        allegro::bitBlit( door, leftJamb->getAllegroPict(),
+                                fixY, lintelHeight + lintelWidthY - widthY + fixY,
+                                0, 0,
+                                leftJamb->getWidth(), leftJamb->getHeight() );
 
 # if defined( GRAYSCALE_JAMBS ) && GRAYSCALE_JAMBS
-        Color::pictureToGrayscale( left );
+        Color::pictureToGrayscale( leftJamb );
 # endif
 
-        return left;
+        return leftJamb ;
 }
 
 /* static */
-Picture* Door::cutOutRightJamb( const allegro::Pict& door, unsigned int widthX, unsigned int widthY, unsigned int height,
+NamedPicture* Door::cutOutRightJamb( const allegro::Pict& door, unsigned int widthX, unsigned int widthY, unsigned int height,
                                         unsigned int lintelWidthX, /* unsigned int lintelWidthY, */ unsigned int lintelHeight,
-                                        const std::string& at )
+                                        const std::string & on )
 {
-        bool ns = ( at == "north" || at == "south" || at == "northeast" || at == "northwest" || at == "southeast" || at == "southwest" );
+        bool ns = ( on == "north" || on == "south" || on == "northeast" || on == "northwest" || on == "southeast" || on == "southwest" );
         unsigned int fixWidth = ( ns ? 0 : 7 );
         int fixY = ( ns ? 0 : -2 );
 
-        Picture* right = new Picture( ( widthX << 1 ) + fixWidth + ( widthY << 1 ) , height + widthY + widthX ) ;
+        NamedPicture * rightJamb = new NamedPicture( ( widthX << 1 ) + fixWidth + ( widthY << 1 ) , height + widthY + widthX ) ;
 
-        allegro::bitBlit( door, right->getAllegroPict(), door.getW() - right->getWidth(), lintelHeight + lintelWidthX - widthY + fixY, 0, 0, right->getWidth(), right->getHeight() );
+        allegro::bitBlit( door, rightJamb->getAllegroPict(),
+                                door.getW() - rightJamb->getWidth(), lintelHeight + lintelWidthX - widthY + fixY,
+                                0, 0,
+                                rightJamb->getWidth(), rightJamb->getHeight() );
 
 # if defined( GRAYSCALE_JAMBS ) && GRAYSCALE_JAMBS
-        Color::pictureToGrayscale( right );
+        Color::pictureToGrayscale( rightJamb );
 # endif
 
-        return right;
+        return rightJamb ;
 }
 
 const FreeItemPtr & Door::getLeftJamb()
 {
         if ( this->leftJamb == nilPointer )
         {
-                if ( this->leftJambImage == nilPointer )
-                        throw MayNotBePossible( "nil image for the left jamb of " + getKind() );
+                ItemDescriptions & descriptions = ItemDescriptions::descriptions() ;
+                PoolOfPictures & imagePool = PoolOfPictures::getPoolOfPictures() ;
 
-                const DescriptionOfItem & whatIsLeftJamb = * ItemDescriptions::descriptions ().getDescriptionByKind( kindOfDoor + "~leftjamb" );
+                const DescriptionOfItem & whatIsLeftJamb = * descriptions.getDescriptionByKind( getKind() + "~leftjamb" );
 
-                int oneTile = getMediator()->getRoom()->getSizeOfOneTile ();
+                const std::string & doorImageName = whatIsLeftJamb.getNameOfFramesFile() ;
+                std::string leftJambName = "left jamb of " + doorImageName ;
+
+                if ( imagePool.getPicture( leftJambName ) == nilPointer ) {
+                        const DescriptionOfItem & whatIsLintel = * descriptions.getDescriptionByKind( getKind() + "~lintel" );
+
+                        // cut out the left jamb
+                        NamedPicture * leftJambCut = cutOutLeftJamb( imagePool.getPicture( doorImageName )->getAllegroPict(),
+                                                whatIsLeftJamb.getWidthX(), whatIsLeftJamb.getWidthY(), whatIsLeftJamb.getHeight(),
+                                                whatIsLintel.getWidthY(), whatIsLintel.getHeight(),
+                                                getRoomSide() );
+
+                        imagePool.putPicture( leftJambName, NamedPicturePtr( leftJambCut ) );
+
+                # if defined( SAVE_ITEM_FRAMES ) && SAVE_ITEM_FRAMES
+                        imagePool.getPicture( leftJambName )->saveAsPNG( ospaths::homePath() );
+                # endif
+                }
+
+                const NamedPicturePtr & leftJambImage = imagePool.getPicture( leftJambName );
+                if ( leftJambImage == nilPointer )
+                        throw UnlikelyToHappenException( "nil image for the left jamb of " + getKind() );
+
+                int oneCell = getMediator()->getRoom().getSizeOfOneCell ();
 
                 int x = 0 ; int y = 0 ;
 
-                switch ( Way( getWhereIsDoor() ).getIntegerOfWay() )
+                switch ( Way( getRoomSide() ).toInteger() )
                 {
                         case Way::North:
                         case Way::Northeast:
                         case Way::Northwest:
-                                x = cellX * oneTile + whatIsLeftJamb.getWidthX() - 2 ;
-                                y = ( cellY + 2 ) * oneTile - 2 ;
+                                x = cellX * oneCell + whatIsLeftJamb.getWidthX() - 2 ;
+                                y = ( cellY + 2 ) * oneCell - 2 ;
                                 this->leftLimit = y + whatIsLeftJamb.getWidthY() ;
                                 break;
 
                         case Way::South:
                         case Way::Southeast:
                         case Way::Southwest:
-                                x = cellX * oneTile ;
-                                y = ( cellY + 2 ) * oneTile - 2 ;
+                                x = cellX * oneCell ;
+                                y = ( cellY + 2 ) * oneCell - 2 ;
                                 this->leftLimit = y + whatIsLeftJamb.getWidthY() ;
                                 break;
 
                         case Way::East:
                         case Way::Eastnorth:
                         case Way::Eastsouth:
-                                x = cellX * oneTile ;
-                                y = ( cellY + 1 ) * oneTile - 1 ;
+                                x = cellX * oneCell ;
+                                y = ( cellY + 1 ) * oneCell - 1 ;
                                 this->leftLimit = x + whatIsLeftJamb.getWidthX() ;
                                 break;
 
                         case Way::West:
                         case Way::Westnorth:
                         case Way::Westsouth:
-                                x = cellX * oneTile ;
-                                y = ( cellY + 1 ) * oneTile - whatIsLeftJamb.getWidthY() + 1 ;
+                                x = cellX * oneCell ;
+                                y = ( cellY + 1 ) * oneCell - whatIsLeftJamb.getWidthY() + 1 ;
                                 this->leftLimit = x + whatIsLeftJamb.getWidthX() ;
                                 break;
 
@@ -272,8 +256,8 @@ const FreeItemPtr & Door::getLeftJamb()
                                 ;
                 }
 
-                leftJamb = FreeItemPtr( new FreeItem( whatIsLeftJamb, x, y, Room::FloorZ, getWhereIsDoor() ) );
-                leftJamb->addFrameTo( getWhereIsDoor(), new Picture( leftJambImage->getWidth(), leftJambImage->getHeight() ) );
+                leftJamb = FreeItemPtr( new FreeItem( whatIsLeftJamb, x, y, Room::FloorZ, onWhichSideOfTheFour() ) );
+                leftJamb->addFrameTo( onWhichSideOfTheFour(), new NamedPicture( leftJambImage->getWidth(), leftJambImage->getHeight() ) );
                 allegro::bitBlit( leftJambImage->getAllegroPict(), leftJamb->getCurrentRawImageToChangeIt ().getAllegroPict() );
                 leftJamb->getCurrentRawImageToChangeIt().setName( leftJambImage->getName() );
                 leftJamb->freshBothProcessedImages ();
@@ -287,46 +271,69 @@ const FreeItemPtr & Door::getRightJamb()
 {
         if ( this->rightJamb == nilPointer )
         {
-                if ( this->rightJambImage == nilPointer )
-                        throw MayNotBePossible( "nil image for the right jamb of " + getKind() );
+                ItemDescriptions & descriptions = ItemDescriptions::descriptions() ;
+                PoolOfPictures & imagePool = PoolOfPictures::getPoolOfPictures() ;
 
-                int oneTile = getMediator()->getRoom()->getSizeOfOneTile ();
+                const DescriptionOfItem & whatIsRightJamb = * descriptions.getDescriptionByKind( getKind() + "~rightjamb" );
 
-                const DescriptionOfItem & whatIsRightJamb = * ItemDescriptions::descriptions ().getDescriptionByKind( kindOfDoor + "~rightjamb" );
+                const std::string & doorImageName = whatIsRightJamb.getNameOfFramesFile() ;
+                std::string rightJambName = "right jamb of " + doorImageName ;
+
+                if ( imagePool.getPicture( rightJambName ) == nilPointer ) {
+                        const DescriptionOfItem & whatIsLintel = * descriptions.getDescriptionByKind( getKind() + "~lintel" );
+
+                        // cut out the right jamb
+                        NamedPicture * rightJambCut = cutOutRightJamb( imagePool.getPicture( doorImageName )->getAllegroPict(),
+                                                whatIsRightJamb.getWidthX(), whatIsRightJamb.getWidthY(), whatIsRightJamb.getHeight(),
+                                                whatIsLintel.getWidthX(), whatIsLintel.getHeight(),
+                                                getRoomSide() );
+
+                        imagePool.putPicture( rightJambName, NamedPicturePtr( rightJambCut ) );
+
+                # if defined( SAVE_ITEM_FRAMES ) && SAVE_ITEM_FRAMES
+                        imagePool.getPicture( rightJambName )->saveAsPNG( ospaths::homePath() );
+                # endif
+                }
+
+                const NamedPicturePtr & rightJambImage = imagePool.getOrLoadAndGet( rightJambName );
+                if ( rightJambImage == nilPointer )
+                        throw UnlikelyToHappenException( "nil image for the right jamb of " + getKind() );
+
+                int oneCell = getMediator()->getRoom().getSizeOfOneCell ();
 
                 int x = 0 ; int y = 0 ;
 
-                switch ( Way( getWhereIsDoor() ).getIntegerOfWay() )
+                switch ( Way( getRoomSide() ).toInteger() )
                 {
                         case Way::North:
                         case Way::Northeast:
                         case Way::Northwest:
-                                x = cellX * oneTile + whatIsRightJamb.getWidthX() - 2 ;
-                                y = cellY * oneTile + whatIsRightJamb.getWidthY() - 1 ;
+                                x = cellX * oneCell + whatIsRightJamb.getWidthX() - 2 ;
+                                y = cellY * oneCell + whatIsRightJamb.getWidthY() - 1 ;
                                 this->rightLimit = y ;
                                 break;
 
                         case Way::South:
                         case Way::Southeast:
                         case Way::Southwest:
-                                x = cellX * oneTile ;
-                                y = cellY * oneTile + whatIsRightJamb.getWidthY() - 1 ;
+                                x = cellX * oneCell ;
+                                y = cellY * oneCell + whatIsRightJamb.getWidthY() - 1 ;
                                 this->rightLimit = y ;
                                 break;
 
                         case Way::East:
                         case Way::Eastnorth:
                         case Way::Eastsouth:
-                                x = ( cellX + 2 ) * oneTile - whatIsRightJamb.getWidthX() - 2 ;
-                                y = ( cellY + 1 ) * oneTile - 1 ;
+                                x = ( cellX + 2 ) * oneCell - whatIsRightJamb.getWidthX() - 2 ;
+                                y = ( cellY + 1 ) * oneCell - 1 ;
                                 this->rightLimit = x ;
                                 break;
 
                         case Way::West:
                         case Way::Westnorth:
                         case Way::Westsouth:
-                                x = ( cellX + 2 ) * oneTile - whatIsRightJamb.getWidthX() - 2 ;
-                                y = ( cellY + 1 ) * oneTile - whatIsRightJamb.getWidthY() + 1 ;
+                                x = ( cellX + 2 ) * oneCell - whatIsRightJamb.getWidthX() - 2 ;
+                                y = ( cellY + 1 ) * oneCell - whatIsRightJamb.getWidthY() + 1 ;
                                 this->rightLimit = x ;
                                 break;
 
@@ -334,8 +341,8 @@ const FreeItemPtr & Door::getRightJamb()
                                 ;
                 }
 
-                rightJamb = FreeItemPtr( new FreeItem( whatIsRightJamb, x, y, Room::FloorZ, getWhereIsDoor() ) );
-                rightJamb->addFrameTo( getWhereIsDoor(), new Picture( rightJambImage->getWidth(), rightJambImage->getHeight() ) );
+                rightJamb = FreeItemPtr( new FreeItem( whatIsRightJamb, x, y, Room::FloorZ, onWhichSideOfTheFour() ) );
+                rightJamb->addFrameTo( onWhichSideOfTheFour(), new NamedPicture( rightJambImage->getWidth(), rightJambImage->getHeight() ) );
                 allegro::bitBlit( rightJambImage->getAllegroPict(), rightJamb->getCurrentRawImageToChangeIt ().getAllegroPict() );
                 rightJamb->getCurrentRawImageToChangeIt().setName( rightJambImage->getName() );
                 rightJamb->freshBothProcessedImages ();
@@ -349,51 +356,76 @@ const FreeItemPtr & Door::getLintel()
 {
         if ( this->lintel == nilPointer )
         {
-                if ( this->lintelImage == nilPointer )
-                        throw MayNotBePossible( "nil image for the lintel of " + getKind() );
+                ItemDescriptions & descriptions = ItemDescriptions::descriptions() ;
+                PoolOfPictures & imagePool = PoolOfPictures::getPoolOfPictures() ;
 
-                int oneTile = getMediator()->getRoom()->getSizeOfOneTile ();
+                const DescriptionOfItem & whatIsLintel = * descriptions.getDescriptionByKind( getKind() + "~lintel" );
 
-                const DescriptionOfItem & whatIsLintel = * ItemDescriptions::descriptions ().getDescriptionByKind( kindOfDoor + "~lintel" );
+                const std::string & doorImageName = whatIsLintel.getNameOfFramesFile() ;
+                std::string lintelName = "lintel of " + doorImageName ;
+
+                if ( imagePool.getPicture( lintelName ) == nilPointer ) {
+                        const DescriptionOfItem & whatIsLeftJamb = * descriptions.getDescriptionByKind( getKind() + "~leftjamb" );
+                        const DescriptionOfItem & whatIsRightJamb = * descriptions.getDescriptionByKind( getKind() + "~rightjamb" );
+
+                        // cut out the lintel
+                        NamedPicture * lintelCut = cutOutLintel( imagePool.getPicture( doorImageName )->getAllegroPict(),
+                                                whatIsLintel.getWidthX(), whatIsLintel.getWidthY(), whatIsLintel.getHeight(),
+                                                whatIsLeftJamb.getWidthX(), whatIsLeftJamb.getWidthY(),
+                                                whatIsRightJamb.getWidthX(), whatIsRightJamb.getWidthY(),
+                                                getRoomSide() );
+
+                        imagePool.putPicture( lintelName, NamedPicturePtr( lintelCut ) );
+
+                # if defined( SAVE_ITEM_FRAMES ) && SAVE_ITEM_FRAMES
+                        imagePool.getPicture( lintelName )->saveAsPNG( ospaths::homePath() );
+                # endif
+                }
+
+                const NamedPicturePtr & lintelImage = imagePool.getOrLoadAndGet( lintelName );
+                if ( lintelImage == nilPointer )
+                        throw UnlikelyToHappenException( "nil image for the lintel of " + getKind() );
+
+                int oneCell = getMediator()->getRoom().getSizeOfOneCell ();
 
                 int x( 0 ), y( 0 );
 
-                switch ( Way( getWhereIsDoor() ).getIntegerOfWay() )
+                switch ( Way( getRoomSide() ).toInteger() )
                 {
                         case Way::North:
                         case Way::Northeast:
                         case Way::Northwest:
-                                x = cellX * oneTile + whatIsLintel.getWidthX() - 2 ;
-                                y = ( cellY + 2 ) * oneTile - 1 ;
+                                x = cellX * oneCell + whatIsLintel.getWidthX() - 2 ;
+                                y = ( cellY + 2 ) * oneCell - 1 ;
                                 break;
 
                         case Way::South:
                         case Way::Southeast:
                         case Way::Southwest:
-                                x = cellX * oneTile ;
-                                y = ( cellY + 2 ) * oneTile - 1 ;
+                                x = cellX * oneCell ;
+                                y = ( cellY + 2 ) * oneCell - 1 ;
                                 break;
 
                         case Way::East:
                         case Way::Eastnorth:
                         case Way::Eastsouth:
-                                x = cellX * oneTile ;
-                                y = ( cellY + 1 ) * oneTile - 1 ;
+                                x = cellX * oneCell ;
+                                y = ( cellY + 1 ) * oneCell - 1 ;
                                 break;
 
                         case Way::West:
                         case Way::Westnorth:
                         case Way::Westsouth:
-                                x = cellX * oneTile ;
-                                y = ( cellY + 1 ) * oneTile - whatIsLintel.getWidthY() + 1 ;
+                                x = cellX * oneCell ;
+                                y = ( cellY + 1 ) * oneCell - whatIsLintel.getWidthY() + 1 ;
                                 break;
 
                         default:
                                 ;
                 }
 
-                lintel = FreeItemPtr( new FreeItem( whatIsLintel, x, y, Room::FloorZ, getWhereIsDoor() ) );
-                lintel->addFrameTo( getWhereIsDoor(), new Picture( lintelImage->getWidth(), lintelImage->getHeight() ) );
+                lintel = FreeItemPtr( new FreeItem( whatIsLintel, x, y, Room::FloorZ, onWhichSideOfTheFour() ) );
+                lintel->addFrameTo( onWhichSideOfTheFour(), new NamedPicture( lintelImage->getWidth(), lintelImage->getHeight() ) );
                 allegro::bitBlit( lintelImage->getAllegroPict(), lintel->getCurrentRawImageToChangeIt ().getAllegroPict() );
                 lintel->getCurrentRawImageToChangeIt().setName( lintelImage->getName() );
                 lintel->freshBothProcessedImages ();
@@ -409,9 +441,9 @@ bool Door::isUnderDoor( int x, int y, int z ) const
 
         bool under = ( leftJamb->getZ() <= z && z <= lintel->getZ() );
 
-        const int oneCell = getMediator()->getRoom()->getSizeOfOneTile ();
+        const int oneCell = getMediator()->getRoom().getSizeOfOneCell ();
 
-        switch ( Way( getWhereIsDoor() ).getIntegerOfWay() )
+        switch ( Way( getRoomSide() ).toInteger() )
         {
                 case Way::North:
                 case Way::Northeast:

@@ -1,6 +1,6 @@
 // The free and open source remake of Head over Heels
 //
-// Copyright © 2025 Douglas Mencken dougmencken@gmail.com
+// Copyright © 2026 Douglas Mencken dougmencken@gmail.com
 // Copyright © 2008 Jorge Rodríguez Santos
 // Original game by Jon Ritman and Bernie Drummond
 //
@@ -12,7 +12,7 @@
 #define ShowAuthors_hpp_
 
 #include "Action.hpp"
-#include "Picture.hpp"
+#include "NamedPicture.hpp"
 
 
 namespace gui
@@ -51,7 +51,7 @@ private:
         unsigned int initialX ;
         unsigned int initialY ;
 
-        PicturePtr loadingScreen ;
+        autouniqueptr< NamedPicture > loadingScreen ;
 
         void alignLeft () ;
         void alignCenter () ;

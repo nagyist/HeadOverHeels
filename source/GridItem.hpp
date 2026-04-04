@@ -1,6 +1,6 @@
 // The free and open source remake of Head over Heels
 //
-// Copyright © 2025 Douglas Mencken dougmencken@gmail.com
+// Copyright © 2026 Douglas Mencken dougmencken@gmail.com
 // Copyright © 2008 Jorge Rodríguez Santos
 // Original game by Jon Ritman and Bernie Drummond
 //
@@ -24,7 +24,7 @@ class DescriptionOfItem ;
 
 /**
  * The grid items are those which are placed in a single grid cell. They have the same
- * widths as the grid cells have. Grid items are mostly static. Only the Z coordinate
+ * widths as the room grid cells have. Grid items are mostly static. Only the Z coordinate
  * of a grid item can be changed, but not the position along X and Y
  */
 
@@ -125,8 +125,6 @@ private :
         std::pair < int, int > imageOffset ;
 
         virtual void updateImage () ;
-
-        virtual void updateShadow () ;
 
 };
 

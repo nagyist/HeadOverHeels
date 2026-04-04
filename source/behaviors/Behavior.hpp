@@ -1,6 +1,6 @@
 // The free and open source remake of Head over Heels
 //
-// Copyright © 2025 Douglas Mencken dougmencken@gmail.com
+// Copyright © 2026 Douglas Mencken dougmencken@gmail.com
 // Copyright © 2008 Jorge Rodríguez Santos
 // Original game by Jon Ritman and Bernie Drummond
 //
@@ -65,13 +65,9 @@ public:
 
         Motion2D get2DVelocityVector () const {  return this->velocityVector.to2D() ;  }
 
-        virtual void setCurrentActivity ( const Activity & newActivity )
+        virtual void beWaiting ()
         {
-                if ( ( newActivity == activities::Activity::Moving || newActivity == activities::Activity::Automoving )
-                                && ( getItem().whichItemClass() == "free item" || getItem().whichItemClass() == "avatar item" ) )
-                        setCurrentActivity( newActivity, dynamic_cast< FreeItem & >( getItem() ).getHeading () );
-                else
-                        setCurrentActivity( newActivity, Motion2D::rest() );
+                setCurrentActivity( activities::Activity::Waiting, Motion2D::rest() );
         }
 
         virtual void setCurrentActivity ( const Activity & newActivity, const std::string & way )
@@ -79,14 +75,7 @@ public:
                 if ( newActivity == activities::Activity::Moving || newActivity == activities::Activity::Automoving
                                 || newActivity == activities::Activity::Pushed || newActivity == activities::Activity::Dragged
                 ) {
-                        if ( way == "south" )
-                                setCurrentActivity( newActivity, Motion2D::movingSouth() );
-                        else if ( way == "north" )
-                                setCurrentActivity( newActivity, Motion2D::movingNorth() );
-                        else if ( way == "west" )
-                                setCurrentActivity( newActivity, Motion2D::movingWest() );
-                        else if ( way == "east" )
-                                setCurrentActivity( newActivity, Motion2D::movingEast() );
+                        setCurrentActivity( newActivity, Motion2D( way ) );
                 } else
                         setCurrentActivity( newActivity, Motion2D::rest() );
         }

@@ -1,6 +1,6 @@
 // The free and open source remake of Head over Heels
 //
-// Copyright © 2025 Douglas Mencken dougmencken@gmail.com
+// Copyright © 2026 Douglas Mencken dougmencken@gmail.com
 // Copyright © 2008 Jorge Rodríguez Santos
 // Original game by Jon Ritman and Bernie Drummond
 //
@@ -20,27 +20,17 @@ namespace gui
 class ShowSlideWithPlanets : public Action
 {
 
-public:
+public :
 
-        /**
-         * @param notNewGame true for a game in progress or false when a new game begins
-         */
-        explicit ShowSlideWithPlanets( bool notNewGame )
+        ShowSlideWithPlanets( )
                 : Action( )
-                , gameInProgress( notNewGame ) {}
+        {}
 
         virtual ~ShowSlideWithPlanets( ) {}
 
-protected:
+protected :
 
         virtual void act () ;
-
-private:
-
-        /**
-         * false if a new game begins, true for a game already in progress
-         */
-        bool gameInProgress ;
 
 } ;
 

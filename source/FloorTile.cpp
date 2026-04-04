@@ -7,66 +7,69 @@
 #include "WrappersAllegro.hpp"
 
 
-FloorTile::FloorTile( int cellX, int cellY, const Picture & graphicsOfTile )
+FloorTile::FloorTile( int cellX, int cellY, const NamedPicture & graphicsOfTile )
         : Mediated (), Shady ()
         , uniqueName( "floor tile at cx=" + util::number2string( cellX ) + " cy=" + util::number2string( cellY ) )
         , coordinates( std::pair< int, int >( cellX, cellY ) )
         , offset( std::pair< int, int >( 0, 0 ) )
-        , rawImage( new Picture( graphicsOfTile ) )
-        , shadyImage( new Picture( graphicsOfTile ) )
+        , rawImage( new NamedPicture( graphicsOfTile ) )
+        , shadedImage( nilPointer )
 {
-        rawImage->setName( graphicsOfTile.getName() );
-        shadyImage->setName( graphicsOfTile.getName() );
-
-        setWantShadow( true );
+        this->rawImage->setName( graphicsOfTile.getName() ); // without the "copy of" prefix added by the NamedPicture constructor
+        refreshShadedImage() ;
 }
 
 void FloorTile::calculateOffset ()
 {
         assert( getMediator() != nilPointer );
 
-        Room* room = getMediator()->getRoom();
-        this->offset.first = room->getX0() + ( ( room->getSizeOfOneTile() * ( getCellX() - getCellY() - 1 ) ) << 1 ) + 1;
-        this->offset.second = room->getY0() + room->getSizeOfOneTile() * ( getCellX() + getCellY() );
+        Room & room = getMediator()->getRoom();
+        this->offset.first = room.getX0() + ( ( room.getSizeOfOneCell() * ( getCellX() - getCellY() - 1 ) ) << 1 ) + 1;
+        this->offset.second = room.getY0() + room.getSizeOfOneCell() * ( getCellX() + getCellY() );
 }
 
 void FloorTile::draw ()
 {
-        assert( this->shadyImage != nilPointer );
+        assert( this->shadedImage != nilPointer );
 
         // draw tile with shadow
-        allegro::drawSprite( this->shadyImage->getAllegroPict(), offset.first, offset.second );
+        allegro::drawSprite( this->shadedImage->getAllegroPict(), offset.first, offset.second );
 
         /* else if ( this->rawImage != nilPointer )
                 // draw tile, just tile
                 allegro::drawSprite( this->rawImage->getAllegroPict(), offset.first, offset.second ); */
 }
 
-void FloorTile::setAsShadyImage ( const Picture & toCopy )
+void FloorTile::setShadedImage ( const Picture & toCopy )
 {
-        shadyImage->fillWithColor( Color::keyColor () );
-        allegro::bitBlit( /* from */ toCopy.getAllegroPict(), /* to */ this->shadyImage->getAllegroPict() );
-        this->shadyImage->setName( "shaded " + this->rawImage->getName() );
+        shadedImage->fillWithColor( Color::keyColor () );
+        allegro::bitBlit( /* from */ toCopy.getAllegroPict(), /* to */ this->shadedImage->getAllegroPict() );
+        this->shadedImage->setName( "shaded " + this->rawImage->getName() );
 }
 
-void FloorTile::freshShadyImage ()
+void FloorTile::refreshShadedImage ()
 {
-        if ( getWantShadow() || this->shadyImage->getName().find( "fresh copy" ) != std::string::npos )
-                return ; // it’s fresh already or in the process of shading this tile
+        if ( this->shadedImage == nilPointer )
+                this->shadedImage.reset( new NamedPicture( this->rawImage->getWidth(), this->rawImage->getHeight() ) );
 
-        shadyImage->fillWithColor( Color::keyColor () );
-        allegro::bitBlit( /* from */ this->rawImage->getAllegroPict(), /* to */ this->shadyImage->getAllegroPict() );
-        this->shadyImage->setName( "fresh copy of " + this->rawImage->getName() );
+        if ( getWantShadow() || this->shadedImage->getName().find( "fresh copy" ) != std::string::npos )
+                return ; // is fresh already or is in the process of shading
+
+        ////shadedImage->fillWithColor( Color::keyColor () ); // redundant
+        allegro::bitBlit( /* from */ this->rawImage->getAllegroPict(), /* to */ this->shadedImage->getAllegroPict() );
+        this->shadedImage->setName( "fresh copy of " + this->rawImage->getName() );
+
+        setWantShadow( true );
 }
 
 unsigned int FloorTile::getIndexOfColumn () const
 {
         assert( getMediator() != nilPointer );
-        return getMediator()->getRoom()->getTilesOnX() * getCellY() + getCellX() ;
+        return getMediator()->getRoom().getCellsAlongX() * getCellY() + getCellX() ;
 }
 
 /* static */
-PicturePtr FloorTile::fullTileToPartialTile( const Picture & fullTile, const std::string & whichPart, bool darkenPlane )
+NamedPicturePtr FloorTile::fullTileToPartialTile( const NamedPicture & fullTile, const std::string & whichPart, bool darkenPlane )
 {
         unsigned int tileWidth = fullTile.getWidth ();
         unsigned int tileHeight = fullTile.getHeight ();
@@ -75,7 +78,7 @@ PicturePtr FloorTile::fullTileToPartialTile( const Picture & fullTile, const std
 
         AllegroColor transparency = AllegroColor::keyColor() ;
 
-        // decompose image of full tile into image of plane and image of depth
+        // decompose the image of full tile into the image of plane and the image of depth
 
         autouniqueptr< allegro::Pict > planeOfTile( allegro::Pict::newPict( tileWidth, tileHeight - heightOfDepth ) );
         planeOfTile->clearToColor( transparency );
@@ -198,7 +201,7 @@ PicturePtr FloorTile::fullTileToPartialTile( const Picture & fullTile, const std
 
         fullTile.getAllegroPict().unlock() ;
 
-        PicturePtr plane( new Picture( *planeOfTile ) );
+        NamedPicturePtr plane( new NamedPicture( *planeOfTile ) );
         plane->expandOrCropTo( planeOfTile->getW() , maxHeight );
         plane->setName( fullTile.getName() + "-" + whichPart + "~plane" );
 
@@ -264,7 +267,7 @@ PicturePtr FloorTile::fullTileToPartialTile( const Picture & fullTile, const std
                 allegro::bitBlit( rightDepthWest->getAllegroPict(), rightDepth->getAllegroPict(), 0, 0, quarterOfWidth, 0, quarterOfWidth, rightDepth->getHeight() );
         }
 
-        PicturePtr result( new Picture( tileWidth, tileHeight ) );
+        NamedPicturePtr result( new NamedPicture( tileWidth, tileHeight ) );
         result->setName( fullTile.getName() + "-" + whichPart );
 
         const allegro::Pict& previousWhere = allegro::Pict::getWhereToDraw ();

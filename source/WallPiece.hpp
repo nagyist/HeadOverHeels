@@ -1,6 +1,6 @@
 // The free and open source remake of Head over Heels
 //
-// Copyright © 2025 Douglas Mencken dougmencken@gmail.com
+// Copyright © 2026 Douglas Mencken dougmencken@gmail.com
 // Copyright © 2008 Jorge Rodríguez Santos
 // Original game by Jon Ritman and Bernie Drummond
 //
@@ -19,24 +19,40 @@
 
 
 /**
- * The segment of the room’s wall
+ * A segment of the room’s wall
  */
 
 class WallPiece : public Drawable, public Mediated
 {
 
-public:
+private :
+
+        // if true, then this piece is a segment of the wall along X, otherwise along Y
+        bool alongX ;
+
+        // the position of this piece, the smaller the closer to the room’s origin
+        int position ;
+
+        // the name of the image file for this part of the wall
+        std::string nameOfImageFile ;
+
+        // the offset of this wall piece’s graphics within the room image
+        std::pair < int, int > offset ;
+
+        void calculateOffset () ;
+
+public :
 
         /**
          * @param trueXfalseY is this a piece of the wall along X or not
          * @param index where’s this piece on the wall, the number from zero onwards
-         * @param pictureFile the name of picture file
+         * @param imageFile the name of file with graphics
          */
-        WallPiece( bool trueXfalseY, int index, const std::string & pictureFile )
+        WallPiece( bool trueXfalseY, int index, const std::string & imageFile )
                 : Mediated()
                 , alongX( trueXfalseY )
                 , position( index )
-                , nameOfImage( pictureFile ) {}
+                , nameOfImageFile( imageFile ) {}
 
         virtual ~WallPiece( ) {}
 
@@ -51,30 +67,12 @@ public:
         static bool compareWallPointers ( const WallPiece * first, const WallPiece * second )
                 {  return ( first != nilPointer && second != nilPointer ) ? *first < *second : false ;  }
 
-private:
-
-        // calculates the offset of this wall piece’s graphics in the room
-        void calculateOffset () ;
-
-        // if true, then this piece is part of the wall along X, otherwise along Y
-        bool alongX ;
-
-        // the position of this piece, the smaller the closer to the room’s origin
-        int position ;
-
-        std::pair < int, int > offset ;
-
-        // name of the picture file for this part of the wall
-        std::string nameOfImage ;
-
-public:
-
         bool isAlongX () const {  return   this->alongX ;  }
         bool isAlongY () const {  return ! this->alongX ;  }
 
         int getPosition () const {  return this->position ;  }
 
-        const std::string & getNameOfImage () const {  return this->nameOfImage ;  }
+        const std::string & getNameOfImageFile () const {  return this->nameOfImageFile ;  }
 
 } ;
 

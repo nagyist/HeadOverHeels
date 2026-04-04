@@ -1,6 +1,6 @@
 <room scenery="safari">
-    <xTiles>8</xTiles>
-    <yTiles>6</yTiles>
+    <cells-x>8</cells-x>
+    <cells-y>6</cells-y>
     <color>white.reduced</color>
     <floorKind>plain</floorKind>
     <walls>
@@ -62,18 +62,16 @@
             <class>freeitem</class>
         </item>
         <item x="6" y="5" z="0">
-            <kind>elephant</kind>
+            <kind>elephant-dalek</kind>
             <behavior>behavior of random patroling in four primary directions</behavior>
             <class>freeitem</class>
         </item>
         <item x="0" y="2" z="-1">
             <kind>safari-door-north</kind>
-            <where>north</where>
             <class>door</class>
         </item>
         <item x="7" y="2" z="-1">
             <kind>safari-door-south</kind>
-            <where>south</where>
             <class>door</class>
         </item>
     </items>

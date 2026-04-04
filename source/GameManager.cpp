@@ -18,6 +18,7 @@
 #include "LanguageStrings.hpp"
 #include "Color.hpp"
 #include "PoolOfPictures.hpp"
+#include "Automap.hpp"
 
 #include "CreateGameOverSlide.hpp"
 #include "PresentTheListOfSavedGames.hpp"
@@ -28,7 +29,7 @@
 #include "ospaths.hpp"
 #include "sleep.hpp"
 
-#include "MayNotBePossible.hpp"
+#include "UnlikelyToHappenException.hpp"
 
 
 GameManager GameManager::instance ;
@@ -39,7 +40,8 @@ bool GameManager::threadIsRunning = false ;
 
 
 GameManager::GameManager( )
-        : theInfo( )
+        : gameIsRunning( false )
+        , theInfo( )
         , roomWhereLifeWasLost( "" )
         , headRoom( "blacktooth1head.xml" )
         , heelsRoom( "blacktooth23heels.xml" )
@@ -78,43 +80,28 @@ void GameManager::cleanUp ()
         ambiancePictures.clear ();
 
         isomot.binView ();
-        GameMap::getInstance().clear ();
+        GameMap::getInstance().clearMap ();
 
         PoolOfPictures::getPoolOfPictures().clear ();
 }
 
 /* static */
-PicturePtr GameManager::refreshPicture ( const std::string & nameOfPicture )
+void * GameManager::beginOrResume ( void * )
 {
-        autouniqueptr< allegro::Pict > pict( allegro::Pict::fromPNGFile (
-                ospaths::pathToFile( ospaths::sharePath() + GameManager::getInstance().getChosenGraphicsSet(), nameOfPicture )
-        ) ) ;
+        GameManager & theManager = GameManager::getInstance() ;
 
-        PicturePtr newPicture( new Picture( *pict ) );
-        newPicture->setName( nameOfPicture );
-
-        return newPicture ;
-}
-
-/* static */
-void * GameManager::beginOrResume ( void * pointerToBoolean )
-{
-        GameManager::getInstance().resetKeyMoments() ;
-
-        bool* pointer = reinterpret_cast< bool* >( pointerToBoolean );
-        bool resume = ( pointer != nilPointer ) ? *pointer : false ;
-        delete pointer ;
+        theManager.resetKeyMoments() ;
 
         GameManager::threadIsRunning = true ;
 
-        if ( resume )
-                GameManager::getInstance().resume () ;
+        if ( theManager.isGameRunning() )
+                theManager.resume () ;
         else
-                GameManager::getInstance().begin () ;
+                theManager.begin () ;
 
         GameManager::threadIsRunning = false ;
 
-        pthread_exit( nilPointer );
+        return nilPointer ; // pthread_exit( nilPointer );
 }
 
 void GameManager::begin ()
@@ -134,6 +121,7 @@ void GameManager::begin ()
         refreshAmbianceImages ();
         refreshSceneryBackgrounds ();
 
+        this->gameIsRunning = true ;
         isomot.beginNewGame ();
 
         this->update ();
@@ -149,6 +137,8 @@ void GameManager::update ()
         {
                 if ( InputManager::getInstance().pauseTyped() )
                         this->pause ();
+                else if ( InputManager::getInstance().automapTyped() )
+                        this->showAutomap ();
                 else
                 {
                         if ( theInfo.getHeadLives () > 0 || theInfo.getHeelsLives () > 0 )
@@ -178,7 +168,7 @@ void GameManager::update ()
                                                 drawOnScreen( view->getAllegroPict() );
                                         }
                                         else
-                                                throw MayNotBePossible( "GameManager::update doesn’t get a canvas to draw on" ) ;
+                                                throw UnlikelyToHappenException( "GameManager::update doesn’t get a canvas to draw on" ) ;
                                 }
 
                                 somn::milliSleep( 1000 / GameManager::updatesPerSecond );
@@ -201,11 +191,12 @@ void GameManager::keyMoment ()
 
         if ( getKeyMoments().wasCrownTaken () ) {
                 // when some planet is liberated, show the slide with planets
-                gui::ShowSlideWithPlanets * planetsAction = new gui::ShowSlideWithPlanets( true );
-                planetsAction->doIt ();
+                ( new gui::ShowSlideWithPlanets() )->doIt ();
         }
         else if ( getKeyMoments().isGameOver () || getKeyMoments().arrivedInFreedomNotWithAllCrowns () )
         {
+                itIsGameOver() ;
+
                 gui::CreateGameOverSlide * gameOverScoreAction =
                         new gui::CreateGameOverSlide ( GameMap::getInstance().howManyVisitedRooms(), howManyFreePlanets() );
 
@@ -213,6 +204,8 @@ void GameManager::keyMoment ()
         }
         else if ( getKeyMoments().isFinalSuccess () )
         {
+                itIsGameOver() ;
+
                 gui::ShowCongratulations * congratulationsAction =
                         new gui::ShowCongratulations ( GameMap::getInstance().howManyVisitedRooms(), howManyFreePlanets() );
 
@@ -354,7 +347,42 @@ void GameManager::resume ()
         refreshAmbianceImages ();
         refreshSceneryBackgrounds ();
 
-        // resume the isometric engine
+        isomot.resumeMe() ; // resume the isometric engine
+
+        this->update ();
+}
+
+void GameManager::showAutomap ()
+{
+        std::cout << "presenting automap" << std::endl ;
+
+        if ( isomot.isPaused () ) return ;
+
+        InputManager::getInstance().releaseKeyFor( "automap" );
+
+        // pause the isometric engine
+        isomot.pauseMe() ;
+
+        const allegro::Pict& previousWhere = allegro::Pict::getWhereToDraw() ;
+
+        Automap automap ;
+        allegro::Pict::setWhereToDraw( automap.getImage()->getAllegroPict() );
+
+        while ( ! InputManager::getInstance().automapTyped()
+                        && ! InputManager::getInstance().pauseTyped() )
+        {
+                automap.handleKeys ();
+                automap.updateImage ();
+                allegro::bitBlit( automap.getImage()->getAllegroPict(), allegro::Pict::theScreen() );
+
+                somn::milliSleep( 40 );
+        }
+
+        InputManager::getInstance().releaseKeyFor( "automap" );
+        std::cout << "back to the game" << std::endl ;
+
+        allegro::Pict::setWhereToDraw( previousWhere );
+
         isomot.resumeMe() ;
 
         this->update ();
@@ -385,7 +413,7 @@ void GameManager::saveTheGame ()
 
         if ( room == nilPointer || room->getMediator() == nilPointer
                         || room->getMediator()->getActiveCharacter() == nilPointer )
-                throw MayNotBePossible( "saving the game without room or character" ) ;
+                throw UnlikelyToHappenException( "saving the game without room or character" ) ;
 
         std::cout << "saving the game" << std::endl ;
 
@@ -401,7 +429,7 @@ void GameManager::saveTheGame ()
 
         if ( fish != nilPointer && fish->whichItemClass() == "free item" ) {
                 const FreeItem & freeFish = dynamic_cast< const FreeItem & >( *fish );
-                int oneCell = room->getSizeOfOneTile ();
+                int oneCell = room->getSizeOfOneCell ();
 
                 // get the initial location o’ fish in the room
                 x = freeFish.getInitialCellX() * oneCell ;
@@ -436,20 +464,24 @@ void GameManager::loseLifeAndContinue( const std::string & nameOfCharacter, cons
 
 void GameManager::refreshSceneryBackgrounds ()
 {
-        sceneryBackgrounds[ "jail" ] = refreshPicture( "jail-frame.png" );
-        sceneryBackgrounds[ "blacktooth" ] = refreshPicture( "blacktooth-frame.png" );
-        sceneryBackgrounds[ "market" ] = refreshPicture( "market-frame.png" );
-        sceneryBackgrounds[ "moon" ] = refreshPicture( "moon-frame.png" );
-        sceneryBackgrounds[ "safari" ] = refreshPicture( "safari-frame.png" );
-        sceneryBackgrounds[ "byblos" ] = refreshPicture( "byblos-frame.png" );
-        sceneryBackgrounds[ "penitentiary" ] = refreshPicture( "penitentiary-frame.png" );
-        sceneryBackgrounds[ "egyptus" ] = refreshPicture( "egyptus-frame.png" );
+        std::string path = ospaths::sharePath() + GameManager::getInstance().getChosenGraphicsSet() ;
+
+        sceneryBackgrounds[ "jail" ] = PicturePtr( new Picture( path, "jail-frame.png" ) );
+        sceneryBackgrounds[ "blacktooth" ] = PicturePtr( new Picture( path, "blacktooth-frame.png" ) );
+        sceneryBackgrounds[ "market" ] = PicturePtr( new Picture( path, "market-frame.png" ) );
+        sceneryBackgrounds[ "moon" ] = PicturePtr( new Picture( path, "moon-frame.png" ) );
+        sceneryBackgrounds[ "safari" ] = PicturePtr( new Picture( path, "safari-frame.png" ) );
+        sceneryBackgrounds[ "byblos" ] = PicturePtr( new Picture( path, "byblos-frame.png" ) );
+        sceneryBackgrounds[ "penitentiary" ] = PicturePtr( new Picture( path, "penitentiary-frame.png" ) );
+        sceneryBackgrounds[ "egyptus" ] = PicturePtr( new Picture( path, "egyptus-frame.png" ) );
 }
 
 void GameManager::refreshAmbianceImages ()
 {
-        ambiancePictures[ "head" ] = refreshPicture( "gui-head.png" );
-        ambiancePictures[ "heels" ] = refreshPicture( "gui-heels.png" );
+        std::string path = ospaths::sharePath() + GameManager::getInstance().getChosenGraphicsSet() ;
+
+        ambiancePictures[ "head" ] = PicturePtr( new Picture( path, "gui-head.png" ) );
+        ambiancePictures[ "heels" ] = PicturePtr( new Picture( path, "gui-heels.png" ) );
 
         ambiancePictures[ "gray head" ] = PicturePtr( new Picture( * ambiancePictures[ "head" ] ) );
         ambiancePictures[ "gray heels" ] = PicturePtr( new Picture( * ambiancePictures[ "heels" ] ) );
@@ -465,9 +497,9 @@ void GameManager::refreshAmbianceImages ()
                 ambiancePictures[ "gray heels" ]->colorizeWhite( Color::byName( "reduced magenta" ) );
         }
 
-        ambiancePictures[ "handbag" ] = refreshPicture( "gui-handbag.png" );
-        ambiancePictures[ "horn" ] = refreshPicture( "gui-horn.png" );
-        ambiancePictures[ "donuts" ] = refreshPicture( "gui-donuts.png" );
+        ambiancePictures[ "handbag" ] = PicturePtr( new Picture( path, "gui-handbag.png" ) );
+        ambiancePictures[ "horn" ] = PicturePtr( new Picture( path, "gui-horn.png" ) );
+        ambiancePictures[ "donuts" ] = PicturePtr( new Picture( path, "gui-donuts.png" ) );
 
         ambiancePictures[ "gray handbag" ] = PicturePtr( new Picture( * ambiancePictures[ "handbag" ] ) );
         ambiancePictures[ "gray horn" ] = PicturePtr( new Picture( * ambiancePictures[ "horn" ] ) );
@@ -490,9 +522,9 @@ void GameManager::refreshAmbianceImages ()
                 ambiancePictures[ "donuts" ]->colorizeWhite( Color::byName( "yellow" ) );
         }
 
-        ambiancePictures[ "grandes saltos" ] = refreshPicture( "high-jumps.png" );
-        ambiancePictures[ "gran velocidad" ] = refreshPicture( "quick-steps.png" );
-        ambiancePictures[ "escudo" ] = refreshPicture( "shield.png" );
+        ambiancePictures[ "grandes saltos" ] = PicturePtr( new Picture( path, "gui-big-jumps.png" ) );
+        ambiancePictures[ "gran velocidad" ] = PicturePtr( new Picture( path, "gui-quick-steps.png" ) );
+        ambiancePictures[ "escudo" ] = PicturePtr( new Picture( path, "gui-shield.png" ) );
 
         ambiancePictures[ "gray grandes saltos" ] = PicturePtr( new Picture( * ambiancePictures[ "grandes saltos" ] ) );
         ambiancePictures[ "gray gran velocidad" ] = PicturePtr( new Picture( * ambiancePictures[ "gran velocidad" ] ) );
@@ -600,29 +632,27 @@ void GameManager::drawAmbianceOfGame ( const allegro::Pict& where )
                 }
 
                 // grandes saltos
-                unsigned int highJumps = this->theInfo.getBonusHighJumps () ;
+                unsigned int bigJumps = this->theInfo.getBonusBigJumps () ;
                 allegro::drawSprite(
-                        ( highJumps > 0 ? ambiancePictures[ "grandes saltos" ] : ambiancePictures[ "gray grandes saltos" ] )->getAllegroPict(),
-                        rightAmbianceX, bonusAmbianceY );
-                if ( highJumps > 0 )
-                {
-                        gui::Label highJumpsLabel( util::number2string( highJumps ), new gui::Font( colorOfLabels ) );
-                        highJumpsLabel.setSpacing( -2 );
-                        highJumpsLabel.moveTo( ( highJumps > 9 ? 505 : 512 ) + dx, bonusAmbianceY + 1 );
-                        highJumpsLabel.draw ();
+                        ( bigJumps > 0 ? ambiancePictures[ "grandes saltos" ] : ambiancePictures[ "gray grandes saltos" ] )->getAllegroPict()
+                        , rightAmbianceX, bonusAmbianceY );
+                if ( bigJumps > 0 ) {
+                        gui::Label howManyBigJumps( util::number2string( bigJumps ), new gui::Font( colorOfLabels ) );
+                        howManyBigJumps.setSpacing( -2 );
+                        howManyBigJumps.moveTo( ( bigJumps > 9 ? 505 : 512 ) + dx, bonusAmbianceY + 1 );
+                        howManyBigJumps.draw ();
                 }
 
                 // gran velocidad
                 unsigned int quickSteps = this->theInfo.getBonusQuickSteps () ;
                 allegro::drawSprite(
-                        ( quickSteps > 0 ? ambiancePictures[ "gran velocidad" ] : ambiancePictures[ "gray gran velocidad" ] )->getAllegroPict(),
-                        leftAmbianceX, bonusAmbianceY );
-                if ( quickSteps > 0 )
-                {
-                        gui::Label quickSpeedLabel( util::number2string( quickSteps ), new gui::Font( colorOfLabels ) );
-                        quickSpeedLabel.setSpacing( -2 );
-                        quickSpeedLabel.moveTo( ( quickSteps > 9 ? 107 : 114 ) + dx, bonusAmbianceY + 1 );
-                        quickSpeedLabel.draw ();
+                        ( quickSteps > 0 ? ambiancePictures[ "gran velocidad" ] : ambiancePictures[ "gray gran velocidad" ] )->getAllegroPict()
+                        , leftAmbianceX, bonusAmbianceY );
+                if ( quickSteps > 0 ) {
+                        gui::Label howManyQuickSteps( util::number2string( quickSteps ), new gui::Font( colorOfLabels ) );
+                        howManyQuickSteps.setSpacing( -2 );
+                        howManyQuickSteps.moveTo( ( quickSteps > 9 ? 107 : 114 ) + dx, bonusAmbianceY + 1 );
+                        howManyQuickSteps.draw ();
                 }
 
                 // escudo de Head
@@ -722,7 +752,7 @@ void GameManager::drawOnScreen ( const allegro::Pict& view )
         if ( recordCaptures )
         {
                 // record game’s screen
-                if ( recordingTimer->getValue() >= 0.08 /* 12.5 captures per one second */ )
+                if ( recordingTimer->get() >= 0.08 /* 12.5 captures per one second */ )
                 {
                         numberOfCapture ++ ;
 
@@ -750,12 +780,13 @@ void GameManager::drawOnScreen ( const allegro::Pict& view )
 
 bool GameManager::loadGame ( const std::string & fileName )
 {
-        return saverAndLoader.loadGame( fileName );
+        this->gameIsRunning = true ;
+        return this->saverAndLoader.loadGame( fileName );
 }
 
 bool GameManager::saveGame ( const std::string & fileName )
 {
-        return saverAndLoader.saveGame( fileName );
+        return this->saverAndLoader.saveGame( fileName );
 }
 
 void GameManager::resetPlanets ()

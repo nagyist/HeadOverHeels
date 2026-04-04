@@ -1,6 +1,6 @@
 // The free and open source remake of Head over Heels
 //
-// Copyright © 2025 Douglas Mencken dougmencken@gmail.com
+// Copyright © 2026 Douglas Mencken dougmencken@gmail.com
 // Copyright © 2008 Jorge Rodríguez Santos
 // Original game by Jon Ritman and Bernie Drummond
 //
@@ -28,7 +28,7 @@ public:
 
         explicit Way( const std::string & stringOfWay ) ;
 
-        unsigned int getIntegerOfWay () const {  return way ;  }
+        unsigned int toInteger () const {  return way ;  }
 
         std::string toString () const ;
 

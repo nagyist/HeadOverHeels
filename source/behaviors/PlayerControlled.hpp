@@ -1,6 +1,6 @@
 // The free and open source remake of Head over Heels
 //
-// Copyright © 2025 Douglas Mencken dougmencken@gmail.com
+// Copyright © 2026 Douglas Mencken dougmencken@gmail.com
 // Copyright © 2008 Jorge Rodríguez Santos
 // Original game by Jon Ritman and Bernie Drummond
 //
@@ -18,6 +18,11 @@
 #include "Timer.hpp"
 
 class AvatarItem ;
+
+#ifdef DEBUG
+#  define DEBUG_ACTIVITIES      1
+#  define DEBUG_WAITING         0
+#endif
 
 
 namespace behaviors
@@ -44,7 +49,6 @@ public:
          */
         virtual void behave () = 0 ;
 
-        virtual void setCurrentActivity ( const Activity & newActivity ) ;
         virtual void setCurrentActivity ( const Activity & newActivity, const Motion2D & velocity ) ;
 
         virtual void changeActivityDueTo ( const Activity & newActivity, const AbstractItemPtr & dueTo )
@@ -53,6 +57,14 @@ public:
         }
 
         virtual void changeActivityDueTo ( const Activity & newActivity, const Motion2D & velocity, const AbstractItemPtr & dueTo ) ;
+
+        virtual void beWaiting ()
+        {
+                FreeItem & item = dynamic_cast< FreeItem & >( getItem () );
+                item.toTheHeadingFrameSequence() ;
+
+                Behavior::beWaiting() ;
+        }
 
         bool isInvulnerableToLethalItems () const ;
 
@@ -86,12 +98,6 @@ protected:
          * The character moves while being dragged by a conveyor, moving in the opposite way cancels dragging
          */
         virtual void handleMoveKeyWhenDragged () ;
-
-        /**
-         * Moving in the opposite direction of dragging leaves the character at the current place.
-         * Happens when a moving character is dragged by a conveyor
-         */
-        virtual void cancelDragging () ;
 
         /**
          * The character is falling down
@@ -145,13 +151,13 @@ protected:
         // defines the character’s jump via the pairs of horizontal and vertical offsets on each cycle
         std::vector < std::pair< int /* xy */, int /* z */ > > jumpVector ;
 
-        // defines the long jump from a spring or with a bunny’s bonus
-        std::vector < std::pair< int /* xy */, int /* z */ > > highJumpVector ;
+        // defines the big jump from a spring stool or with a bonus
+        std::vector < std::pair< int /* xy */, int /* z */ > > bigJumpVector ;
 
         int jumpPhase ;
 
-        // true when on a spring stool or has a bonus high jump
-        bool highJump ;
+        // true when on a spring stool or has a bonus big jump
+        bool bigJump ;
 
         // pasos automáticos
         // the number of steps to take when character moves automatically after entering a room through door
@@ -164,10 +170,12 @@ protected:
         unsigned int quickSteps ;
 
         // the frames of falling, one for each of north south west east
-        std::map < std::string, unsigned int > fallFrames ;
+        std::map < std::string /* heading */,
+                        std::pair< std::string /* sequence */, unsigned int /* frame */ > > fallFrames ;
 
         // the frames of blinking, may be empty if the character doesn’t blink
-        std::map < std::string, unsigned int > blinkFrames ;
+        std::map < std::string /* heading */,
+                        std::pair< std::string /* sequence */, unsigned int /* frame */ > > blinkFrames ;
 
         // timer for the motion speed
         autouniqueptr < Timer > speedTimer ;

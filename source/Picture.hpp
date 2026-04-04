@@ -1,6 +1,6 @@
 // The free and open source remake of Head over Heels
 //
-// Copyright © 2025 Douglas Mencken dougmencken@gmail.com
+// Copyright © 2026 Douglas Mencken dougmencken@gmail.com
 // Copyright © 2008 Jorge Rodríguez Santos
 // Original game by Jon Ritman and Bernie Drummond
 //
@@ -32,15 +32,17 @@ public:
 
         Picture( unsigned int width, unsigned int height, const Color & color ) ;
 
-        Picture( const allegro::Pict & pict ) ;
+        Picture( const std::string & path, const std::string & name ) /* throws NoSuchPictureException */ ;
 
-        Picture( const Picture & pic ) ;  // the copy constructor
+        Picture( const allegro::Pict & pict )
+                : apicture( allegro::Pict::asCloneOf( pict.ptr() ) )
+        {}
 
-        virtual ~Picture( ) ;
+        Picture( const Picture & pic ) // the copy constructor
+                : apicture( allegro::Pict::asCloneOf( pic.getAllegroPict().ptr() ) )
+        {}
 
-        const std::string & getName () const {  return name ;  }
-
-        void setName( const std::string & newName ) ;
+        virtual ~Picture( ) {}
 
         unsigned int getWidth () const {  return this->apicture->getW() ;  }
 
@@ -90,19 +92,15 @@ public:
 
         static Picture * difference ( const Picture & first, const Picture & second ) ;
 
-        void saveAsPCX ( const std::string & path ) ;
+        void saveAsPCX ( const std::string & path, const std::string & name ) ;
 
-        void saveAsPNG ( const std::string & path ) ;
+        void saveAsPNG ( const std::string & path, const std::string & name ) ;
 
-        static Picture * loadPicture ( const std::string & pathToPicture ) ;
-
-        static std::vector < allegro::Pict * > loadAnimation ( const std::string & pathToGif ) ;
+        static std::vector < allegro::Pict * > loadAnimation ( const std::string & path, const std::string & name ) ;
 
 private:
 
         multiptr < allegro::Pict > apicture ;
-
-        std::string name ;
 
 } ;
 

@@ -1,6 +1,6 @@
 // The free and open source remake of Head over Heels
 //
-// Copyright © 2025 Douglas Mencken dougmencken@gmail.com
+// Copyright © 2026 Douglas Mencken dougmencken@gmail.com
 // Copyright © 2008 Jorge Rodríguez Santos
 // Original game by Jon Ritman and Bernie Drummond
 //
@@ -43,15 +43,16 @@ public:
 
         bool saveGame ( const std::string & file ) ;
 
-        static const std::string Current_Save_Version () {  return "2.4" ;  }
+        static const std::string Current_Save_Version () {  return "2.5" ;  }
 
         static const std::vector< std::string > Parsable_Save_Versions ()
         {
         #ifdef __Cxx11__
-                return { std::string( "2.3" ) };
+                return { std::string( "2.3" ), std::string( "2.4" ) };
         #else
                 std::vector< std::string > versions ;
                 versions.push_back( "2.3" );
+                versions.push_back( "2.4" );
                 return versions ;
         #endif
         }

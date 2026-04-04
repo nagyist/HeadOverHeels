@@ -1,6 +1,6 @@
 // The free and open source remake of Head over Heels
 //
-// Copyright © 2025 Douglas Mencken dougmencken@gmail.com
+// Copyright © 2026 Douglas Mencken dougmencken@gmail.com
 // Copyright © 2008 Jorge Rodríguez Santos
 // Original game by Jon Ritman and Bernie Drummond
 //
@@ -27,7 +27,7 @@
 class Room ;
 
 /**
- * Makes a room by constructing its various parts according to the description from file
+ * Makes a room by constructing its various parts by the description from file
  */
 
 class RoomMaker
@@ -44,13 +44,13 @@ private:
 
         RoomMaker( ) { }
 
-        static void makeFloor( Room * room, tinyxml2::XMLElement * xmlRootElement );
+        static void makeFloor( Room & room, tinyxml2::XMLElement * xmlRootElement );
 
         static WallPiece * makeWallPiece ( tinyxml2::XMLElement * wall ) ;
 
-        static GridItemPtr makeGridItem ( tinyxml2::XMLElement * item, Room* room ) ;
+        static GridItemPtr makeGridItem ( tinyxml2::XMLElement * item, const Room & room ) ;
 
-        static FreeItemPtr makeFreeItem ( tinyxml2::XMLElement * item, Room* room ) ;
+        static FreeItemPtr makeFreeItem ( tinyxml2::XMLElement * item, const Room & room ) ;
 
         static Door * makeDoor ( tinyxml2::XMLElement * item ) ;
 

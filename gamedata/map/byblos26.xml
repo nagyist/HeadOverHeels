@@ -1,6 +1,6 @@
 <room scenery="byblos">
-    <xTiles>6</xTiles>
-    <yTiles>8</yTiles>
+    <cells-x>6</cells-x>
+    <cells-y>8</cells-y>
     <color>white</color>
     <floorKind>plain</floorKind>
     <walls>
@@ -74,12 +74,10 @@
         </item>
         <item x="0" y="3" z="-1">
             <kind>byblos-door-north</kind>
-            <where>north</where>
             <class>door</class>
         </item>
         <item x="5" y="3" z="-1">
             <kind>byblos-door-south</kind>
-            <where>south</where>
             <class>door</class>
         </item>
     </items>

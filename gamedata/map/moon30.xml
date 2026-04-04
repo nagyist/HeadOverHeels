@@ -1,6 +1,6 @@
 <room scenery="moon">
-    <xTiles>7</xTiles>
-    <yTiles>7</yTiles>
+    <cells-x>7</cells-x>
+    <cells-y>7</cells-y>
     <color>white</color>
     <floorKind>plain</floorKind>
     <walls>
@@ -40,12 +40,10 @@
     <items>
         <item x="3" y="0" z="-1">
             <kind>moon-door-east</kind>
-            <where>east</where>
             <class>door</class>
         </item>
         <item x="0" y="3" z="-1">
             <kind>moon-door-north</kind>
-            <where>north</where>
             <class>door</class>
         </item>
     </items>

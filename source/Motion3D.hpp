@@ -1,6 +1,6 @@
 // The free and open source remake of Head over Heels
 //
-// Copyright © 2025 Douglas Mencken dougmencken@gmail.com
+// Copyright © 2026 Douglas Mencken dougmencken@gmail.com
 // Copyright © 2008 Jorge Rodríguez Santos
 // Original game by Jon Ritman and Bernie Drummond
 //
@@ -34,6 +34,11 @@ public:
 
         Motion3D( const Motion2D & that )
                 : Motion2D( that )
+                , alongZ( 0 )
+        {}
+
+        Motion3D( const std::string & way )
+                : Motion2D( way )
                 , alongZ( 0 )
         {}
 
@@ -108,6 +113,13 @@ public:
         }
 
         void resetZ () {  this->alongZ = 0 ;  }
+
+        std::string toString () const
+        {
+                return "( alongX=" + util::number2string( getMotionAlongX () )
+                                + " alongY=" + util::number2string( getMotionAlongY () )
+                                + " alongZ=" + util::number2string( this->alongZ ) + " )" ;
+        }
 
 } ;
 

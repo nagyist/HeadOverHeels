@@ -1,6 +1,6 @@
 // The free and open source remake of Head over Heels
 //
-// Copyright © 2025 Douglas Mencken dougmencken@gmail.com
+// Copyright © 2026 Douglas Mencken dougmencken@gmail.com
 // Copyright © 2008 Jorge Rodríguez Santos
 // Original game by Jon Ritman and Bernie Drummond
 //
@@ -42,29 +42,29 @@ class Room : public Drawable, public Mediated
 public:
 
         /**
-         * @param roomFile the name of file with the description of this room
-         * @param xTiles the length along X, in tiles
-         * @param yTiles the length along Y, in tiles
-         * @param roomScenery the scenery such as moon or safari
-         * @param floorKind the kind of floor
-         */
-        Room( const std::string & roomFile, unsigned short xTiles, unsigned short yTiles,
+	 * @param nameOfRoomFile the name of file with the description of this room
+	 * @param xCells the length along north–south, in cells
+	 * @param yCells the length along east–west, in cells
+	 * @param roomScenery the scenery such as moon or safari
+	 * @param whichFloor the kind of floor
+	 */
+        Room( const std::string & roomFile, unsigned short xCells, unsigned short yCells,
                         const std::string & roomScenery, const std::string & floorKind ) ;
 
         virtual ~Room( ) ;
 
-        bool isSingleRoom () const {  return getTilesOnX() <= maxTilesOfSingleRoom && getTilesOnY() <= maxTilesOfSingleRoom ;  }
+        bool isSingleRoom () const {  return getCellsAlongX() <= max_single_room_size && getCellsAlongY() <= max_single_room_size ;  }
 
-        bool isTripleRoom () const {  return getTilesOnX() > maxTilesOfSingleRoom && getTilesOnY() > maxTilesOfSingleRoom ;  }
+        bool isTripleRoom () const {  return getCellsAlongX() > max_single_room_size && getCellsAlongY() > max_single_room_size ;  }
 
-        bool isDoubleRoomAlongX () const {  return getTilesOnX() > maxTilesOfSingleRoom && getTilesOnY() <= maxTilesOfSingleRoom ;  }
-        bool isDoubleRoomAlongY () const {  return getTilesOnX() <= maxTilesOfSingleRoom && getTilesOnY() > maxTilesOfSingleRoom ;  }
+        bool isDoubleRoomAlongX () const {  return getCellsAlongX() > max_single_room_size && getCellsAlongY() <= max_single_room_size ;  }
+        bool isDoubleRoomAlongY () const {  return getCellsAlongX() <= max_single_room_size && getCellsAlongY() > max_single_room_size ;  }
 
         bool saveAsXML ( const std::string& file ) ;
 
-        void addFloorTile ( FloorTile * floorTile ) ;
+        void addFloorTile ( FloorTile * tile ) ;
 
-        void addWallPiece ( WallPiece * segment ) ;
+        void addWallSegment ( WallPiece * piece ) ;
 
         void addDoor ( Door * door ) ;
 
@@ -98,7 +98,7 @@ public:
 
         bool placeCharacterInRoom ( const AvatarItemPtr & character, bool justEntered ) ;
 
-        void removeFloorAt ( int tileX, int tileY ) ;
+        void removeFloorAt ( int cx, int cy ) ;
 
         void removeFloorTile ( FloorTile * floorTile ) ;
 
@@ -186,7 +186,7 @@ public:
         /**
          * the X coordinate of the room’s origin point
          */
-        int getX0 () const {  return getTilesOnY () * ( getSizeOfOneTile () << 1 ) ;  }
+        int getX0 () const {  return getCellsAlongY() * ( getSizeOfOneCell() << 1 ) ;  }
 
         /**
          * the Y coordinate of the room’s origin point
@@ -197,30 +197,25 @@ public:
 
         unsigned int getHeightOfRoomImage () const ;
 
-        unsigned short getTilesOnX () const {  return this->howManyTilesOnX ;  }
+        unsigned short getCellsAlongX () const {  return this->howManyCellsAlongX ;  }
 
-        unsigned short getTilesOnY () const {  return this->howManyTilesOnY ;  }
-
-        /**
-         * The length of the single tile's side, in isometric units
-         */
-        static const unsigned int Single_Tile_Size = 16 ;
-
-        virtual // inherit as subclass for other sizes but 16
-        unsigned int getSizeOfOneTile () const {  return Single_Tile_Size ;  }
+        unsigned short getCellsAlongY () const {  return this->howManyCellsAlongY ;  }
 
         /**
-         * The kind of floor which may be "plain", "mortal", or "absent"
+         * The length of a single cell’s side, in isometric units
          */
-        const std::string & getKindOfFloor () const {  return this->kindOfFloor ;  }
+        static const unsigned int single_cell_size = 16 ;
 
-        bool hasFloor () const {  return this->kindOfFloor != "absent" ;  }
+        virtual // override in a subclass for other sizes but 16
+        unsigned int getSizeOfOneCell () const {  return single_cell_size ;  }
+
+        bool hasFloor () const {  return this->floorIsPresent ;  }
+        bool isFloorMortal () const {  return this->floorIsMortal ;  }
 
         short getLimitAt ( const std::string& way ) {  return bounds[ way ] ;  }
 
-        const std::set < std::pair < int, int > > & getTilesWithoutFloor () const {  return this->tilesWithoutFloor ;  }
-
-        void setTilesWithoutFloor ( const std::set < std::pair < int, int > > & noFloor ) {  this->tilesWithoutFloor = noFloor ;  }
+        const std::set < std::pair < int, int > > & getCellsWithoutFloor () const {  return this->cellsWithoutFloor ;  }
+        void setCellsWithoutFloor ( const std::set < std::pair < int, int > > & floorlessCells ) {  this->cellsWithoutFloor = floorlessCells ;  }
 
         const std::vector < std::vector < GridItemPtr > > & getGridItems () const {  return this->gridItems ;  }
 
@@ -266,38 +261,37 @@ public:
         static const int FloorZ = -1 ;
 
         /**
-         * The height in isometric units of a layer
-         * Item in the grid at height n is n * LayerHeight units
+         * The height of a layer in pixels.
+         * An item on layer n in the grid is n × LayerHeight pixels above the floor
          */
         static const int LayerHeight = 24 ;
 
         /**
-         * The maximum number of layers in a room
-         * In isometric units, the maximum height of room is LayerHeight * MaxLayers
+         * How many layers a room has. The height of a room is LayerHeight × MaxLayers
          */
         static const int MaxLayers = 10 ;
-
-        /**
-         * the rooms larger than this number of tiles are not "single"
-         */
-        static const unsigned int maxTilesOfSingleRoom = 10 ;
 
         static const unsigned int Sides = 12 ;
         static const std::string Sides_Of_Room [] ;
 
 private:
 
+        // a room larger than this number of cells isn’t “single”
+        static const unsigned int max_single_room_size = 10 ;
+
         // in which file is this room described
         std::string nameOfRoomDescriptionFile ;
 
-        // how big is this room in tiles
-        unsigned short howManyTilesOnX ;
-        unsigned short howManyTilesOnY ;
+        // how big is this room in cells
+        unsigned short howManyCellsAlongX ;
+        unsigned short howManyCellsAlongY ;
 
         std::string scenery ;
 
-        std::string kindOfFloor ;
+        bool floorIsPresent ; // not "absent" but "plain" or "mortal" floor
+        bool floorIsMortal ; // "mortal" floor
 
+        // the color of room in the original ZX Specturm game
         std::string color ;
 
         // the connections of this room with other rooms on the map
@@ -324,11 +318,12 @@ private:
          */
         unsigned short shadingTransparency ;
 
-        std::set < std::pair < int, int > > tilesWithoutFloor ;
+        // floorless cells for a triple room
+        std::set < std::pair < int, int > > cellsWithoutFloor ;
 
         std::vector < FloorTile * > floorTiles ;
 
-        std::vector < WallPiece * > wallPieces ;
+        std::vector < WallPiece * > wallSegments ;
 
         // the grid items
         std::vector < std::vector < GridItemPtr > > gridItems ;

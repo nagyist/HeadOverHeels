@@ -46,7 +46,7 @@ bool Hunter::update ()
                         else
                         {
                                 const unsigned int sizeOfRectangleInTiles = 3 ;
-                                const int coverage = hunterItem.getMediator()->getRoom()->getSizeOfOneTile() * sizeOfRectangleInTiles ;
+                                const int coverage = hunterItem.getMediator()->getRoom().getSizeOfOneCell() * sizeOfRectangleInTiles ;
 
                                 if ( whoToHunt != nilPointer  &&
                                         whoToHunt->getX() > hunterItem.getX() - coverage  &&
@@ -76,7 +76,7 @@ bool Hunter::update ()
                         else
                         if ( ! hunterItem.isFrozen() )
                         {
-                                if ( speedTimer->getValue() > hunterItem.getSpeed() )
+                                if ( speedTimer->get() > hunterItem.getSpeed() )
                                 {
                                         // move a hunter
                                         bool moved = activities::Moving::getInstance().move( *this, false );
@@ -127,16 +127,16 @@ bool Hunter::update ()
 
                 case activities::Activity::Pushed:
                         // when item is active and it’s time to move
-                        if ( speedTimer->getValue() > hunterItem.getSpeed() )
+                        if ( speedTimer->get() > hunterItem.getSpeed() )
                         {
                                 activities::Displacing::getInstance().displace( *this, false );
-                                setCurrentActivity( activities::Activity::Waiting );
+                                beWaiting() ;
                                 speedTimer->go() ;
                         }
 
                         // preserve inactivity for the frozen item
                         if ( hunterItem.isFrozen() )
-                                setCurrentActivity( activities::Activity::Freeze );
+                                setCurrentActivity( activities::Activity::Freeze, Motion2D::rest() );
 
                         break;
 
@@ -146,7 +146,7 @@ bool Hunter::update ()
 
                 case activities::Activity::WakeUp:
                         hunterItem.setFrozen( false );
-                        setCurrentActivity( activities::Activity::Waiting );
+                        beWaiting() ;
                         break;
 
                 default:
@@ -179,7 +179,7 @@ void Hunter::updateDirection ()
                 }
         }
 
-        setCurrentActivity( activities::Activity::Waiting );
+        beWaiting () ;
 }
 
 void Hunter::updateDirection4 ()
@@ -316,7 +316,7 @@ bool Hunter::createFullBody ()
                 // otherwise it would be impossible to create a full-bodied guard
                 thisItem.setIgnoreCollisions( true );
 
-                thisItem.getMediator()->getRoom()->addFreeItem( newItem );
+                thisItem.getMediator()->getRoom().addFreeItem( newItem );
         }
 
         return created;

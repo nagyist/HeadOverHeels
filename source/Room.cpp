@@ -11,6 +11,7 @@
 #include "GameManager.hpp"
 #include "Behavior.hpp"
 #include "Elevator.hpp"
+#include "Volatile.hpp"
 
 # define SHOW_ORIGIN_OF_ROOM    0
 
@@ -28,21 +29,22 @@ const std::string Room::Sides_Of_Room[ Room::Sides ] =
                                 "eastnorth", "eastsouth", "east", "westnorth", "westsouth", "west"  };
 
 Room::Room( const std::string & roomFile,
-                unsigned short xTiles, unsigned short yTiles,
+                unsigned short xCells, unsigned short yCells,
                         const std::string & roomScenery, const std::string & floorKind )
         : Mediated( )
         , nameOfRoomDescriptionFile( roomFile )
-        , howManyTilesOnX( xTiles )
-        , howManyTilesOnY( yTiles )
+        , howManyCellsAlongX( xCells )
+        , howManyCellsAlongY( yCells )
         , scenery( roomScenery )
-        , kindOfFloor( floorKind )
+        , floorIsPresent( floorKind != "absent" )
+        , floorIsMortal( floorKind == "mortal" )
         , color( "white" )
         , connections( nilPointer )
-        , drawingSequence( new unsigned int[ xTiles * yTiles ] )
+        , drawingSequence( new unsigned int[ xCells * yCells ] )
         , camera( new Camera( this ) )
         , whereToDraw( )
 {
-        setMediator( new Mediator( this ) );
+        setMediator( new Mediator( * this ) );
 
         for ( unsigned int i = 0 ; i < Room::Sides ; ++ i ) {
                 bounds[ Room::Sides_Of_Room[ i ] ] = -1 ;
@@ -50,13 +52,13 @@ Room::Room( const std::string & roomFile,
         }
 
         // make nil floor
-        for ( unsigned int i = 0 ; i < xTiles * yTiles /* + 1 */ ; ++ i )
+        for ( unsigned int i = 0 ; i < xCells * yCells /* + 1 */ ; ++ i )
         {
                 this->floorTiles.push_back( nilPointer );
         }
 
         // make the room’s grid structure
-        for ( unsigned int i = 0 ; i < xTiles * yTiles /* + 1 */ ; ++ i )
+        for ( unsigned int i = 0 ; i < xCells * yCells /* + 1 */ ; ++ i )
         {
                 this->gridItems.push_back( std::vector< GridItemPtr > () );
         }
@@ -99,13 +101,13 @@ Room::Room( const std::string & roomFile,
 
         size_t pos = 0;
 
-        for ( unsigned int f = 0 ; f < xTiles + yTiles ; ++ f ) {
-                for ( unsigned int g = yTiles ; g > 0 ; -- g )
+        for ( unsigned int f = 0 ; f < xCells + yCells ; ++ f ) {
+                for ( unsigned int g = yCells ; g > 0 ; -- g )
                 {
                         unsigned int n = g - 1 ; // g = n + 1
-                        unsigned int index = n * ( xTiles - 1 ) + f ;
+                        unsigned int index = n * ( xCells - 1 ) + f ;
 
-                        if ( ( index >= n * xTiles ) && ( index < g * xTiles ) )
+                        if ( ( index >= n * xCells ) && ( index < g * xCells ) )
                                 drawingSequence[ pos ++ ] = index ;
                 }
         }
@@ -130,7 +132,7 @@ Room::~Room()
         std::for_each( floorTiles.begin (), floorTiles.end (), DeleteIt() );
 
         // bin walls
-        std::for_each( wallPieces.begin (), wallPieces.end (), DeleteIt() );
+        std::for_each( wallSegments.begin (), wallSegments.end (), DeleteIt() );
 
         // bin the sequence of drawing
         delete [] drawingSequence ;
@@ -163,28 +165,35 @@ bool Room::saveAsXML( const std::string & file )
         if ( ! getScenery().empty () )
                 root->SetAttribute( "scenery", getScenery().c_str () );
 
-        tinyxml2::XMLElement* xTiles = roomXml.NewElement( "xTiles" ) ;
-        xTiles->SetText( getTilesOnX() );
-        root->InsertEndChild( xTiles );
+        tinyxml2::XMLElement* cellsX = roomXml.NewElement( "cells-x" ) ;
+        cellsX->SetText( getCellsAlongX() );
+        root->InsertEndChild( cellsX );
 
-        tinyxml2::XMLElement* yTiles = roomXml.NewElement( "yTiles" ) ;
-        yTiles->SetText( getTilesOnY() );
-        root->InsertEndChild( yTiles );
+        tinyxml2::XMLElement* cellsY = roomXml.NewElement( "cells-y" ) ;
+        cellsY->SetText( getCellsAlongY() );
+        root->InsertEndChild( cellsY );
 
         tinyxml2::XMLElement* roomColor = roomXml.NewElement( "color" ) ;
         roomColor->SetText( getColor().c_str () );
         root->InsertEndChild( roomColor );
 
         tinyxml2::XMLElement* floorKind = roomXml.NewElement( "floorKind" ) ;
-        floorKind->SetText( getKindOfFloor().c_str () );
+        if ( ! hasFloor() )
+                floorKind->SetText( "absent" );
+        else
+        if ( isFloorMortal() )
+                floorKind->SetText( "mortal" );
+        else
+                floorKind->SetText( "plain" );
+
         root->InsertEndChild( floorKind );
 
-        // write tiles without floor
-
-        if ( tilesWithoutFloor.size() > 0 )
+        // write floorless cells
+        if ( getCellsWithoutFloor().size() > 0 )
         {
-                for ( std::set< std::pair< int, int > >::const_iterator it = tilesWithoutFloor.begin () ; it != tilesWithoutFloor.end () ; ++ it )
-                {
+                std::set< std::pair< int, int > >::const_iterator it = getCellsWithoutFloor().begin () ;
+                std::set< std::pair< int, int > >::const_iterator it_end = getCellsWithoutFloor().end () ;
+                for ( ; it != it_end ; ++ it ) {
                         tinyxml2::XMLElement* nofloor = roomXml.NewElement( "nofloor" );
 
                         nofloor->SetAttribute( "x", it->first );
@@ -232,11 +241,11 @@ bool Room::saveAsXML( const std::string & file )
 
         tinyxml2::XMLElement* walls = nilPointer ;
 
-        if ( wallPieces.size() > 0 )
+        if ( wallSegments.size() > 0 )
         {
                 walls = roomXml.NewElement( "walls" );
 
-                for ( std::vector< WallPiece * >::const_iterator it = wallPieces.begin () ; it != wallPieces.end () ; ++ it )
+                for ( std::vector< WallPiece * >::const_iterator it = wallSegments.begin () ; it != wallSegments.end () ; ++ it )
                 {
                         WallPiece* piece = *it ;
                         if ( piece != nilPointer )
@@ -250,7 +259,7 @@ bool Room::saveAsXML( const std::string & file )
                                 wall->InsertEndChild( wallPosition );
 
                                 tinyxml2::XMLElement* wallPicture = roomXml.NewElement( "picture" );
-                                wallPicture->SetText( piece->getNameOfImage().c_str () );
+                                wallPicture->SetText( piece->getNameOfImageFile().c_str () );
                                 wall->InsertEndChild( wallPicture );
 
                                 walls->InsertEndChild( wall );
@@ -404,24 +413,28 @@ bool Room::saveAsXML( const std::string & file )
 
                 for ( std::map< std::string, Door* >::const_iterator di = doors.begin (); di != doors.end (); ++ di )
                 {
-                        Door* theDoor = di->second ;
-                        if ( theDoor != nilPointer )
+                        Door* doorPtr = di->second ;
+                        if ( doorPtr != nilPointer )
                         {
+                                const Door & door = *doorPtr ;
                                 tinyxml2::XMLElement* item = roomXml.NewElement( "item" );
 
-                                item->SetAttribute( "x", theDoor->getCellX() );
-                                item->SetAttribute( "y", theDoor->getCellY() );
-                                int z = theDoor->getZ();
+                                item->SetAttribute( "x", door.getCellX() );
+                                item->SetAttribute( "y", door.getCellY() );
+                                int z = door.getElevation() ;
                                 z = ( z > Room::FloorZ ) ? ( z / Room::LayerHeight ) : Room::FloorZ ;
                                 item->SetAttribute( "z", z );
 
                                 tinyxml2::XMLElement* kind = roomXml.NewElement( "kind" );
-                                kind->SetText( theDoor->getKind().c_str () );
+                                kind->SetText( door.getKind().c_str () );
                                 item->InsertEndChild( kind );
 
-                                tinyxml2::XMLElement* whereIsDoor = roomXml.NewElement( "where" );
-                                whereIsDoor->SetText( theDoor->getWhereIsDoor().c_str () );
-                                item->InsertEndChild( whereIsDoor );
+                                bool sideInKind = door.getKind().find( door.getRoomSide() ) != std::string::npos ;
+                                if ( isTripleRoom() || ! sideInKind ) {
+                                        tinyxml2::XMLElement* whereIsDoor = roomXml.NewElement( "where" );
+                                        whereIsDoor->SetText( door.getRoomSide().c_str () );
+                                        item->InsertEndChild( whereIsDoor );
+                                }
 
                                 tinyxml2::XMLElement* itemClass = roomXml.NewElement( "class" );
                                 itemClass->SetText( "door" );
@@ -443,24 +456,24 @@ bool Room::saveAsXML( const std::string & file )
         return true ;
 }
 
-void Room::addFloorTile( FloorTile * floorTile )
+void Room::addFloorTile( FloorTile * tile )
 {
-        if ( floorTile == nilPointer ) return ;
+        if ( tile == nilPointer ) return ;
 
-        floorTile->setMediator( getMediator() );
+        tile->setMediator( getMediator() );
 
         // bin old tile, if any
-        removeFloorAt( floorTile->getCellX(), floorTile->getCellY() );
+        removeFloorAt( tile->getCellX(), tile->getCellY() );
 
-        this->floorTiles[ floorTile->getIndexOfColumn() ] = floorTile;
+        this->floorTiles[ tile->getIndexOfColumn() ] = tile ;
 }
 
-void Room::addWallPiece( WallPiece * segment )
+void Room::addWallSegment( WallPiece * piece )
 {
-        if ( segment == nilPointer ) return ;
+        if ( piece == nilPointer ) return ;
 
-        segment->setMediator( getMediator() );
-        this->wallPieces.push_back( segment );
+        piece->setMediator( getMediator() );
+        this->wallSegments.push_back( piece );
 }
 
 void Room::addDoor( Door * door )
@@ -469,7 +482,7 @@ void Room::addDoor( Door * door )
 
         door->setMediator( getMediator() );
 
-        this->doors[ door->getWhereIsDoor() ] = door;
+        this->doors[ door->getRoomSide() ] = door;
 
         // each door is actually three free items
         FreeItemPtr leftJamb = door->getLeftJamb() ;
@@ -499,7 +512,7 @@ void Room::convertWallsNearDoors ()
                 Door* northeastDoor = getDoorOn( "northeast" );
                 Door* northwestDoor = getDoorOn( "northwest" );
 
-                for ( std::vector< WallPiece * >::iterator wy = wallPieces.begin (); wy != wallPieces.end (); ++ wy )
+                for ( std::vector< WallPiece * >::iterator wy = wallSegments.begin (); wy != wallSegments.end (); ++ wy )
                 {
                         if ( ( *wy )->isAlongX() ) continue ;
 
@@ -509,7 +522,7 @@ void Room::convertWallsNearDoors ()
                                 ( northeastDoor != nilPointer && segment->getPosition() == northeastDoor->getCellY() + 2 ) ||
                                 ( northwestDoor != nilPointer && segment->getPosition() == northwestDoor->getCellY() + 2 ) )
                         {
-                                std::string imageName = segment->getNameOfImage() ;
+                                std::string imageName = segment->getNameOfImageFile() ;
                                 imageName = imageName.substr( 0, imageName.find_last_of( "." ) );
 
                                 const DescriptionOfItem* descriptionOfWall = ItemDescriptions::descriptions().getDescriptionByKind( imageName );
@@ -526,7 +539,7 @@ void Room::convertWallsNearDoors ()
                 Door* eastnorthDoor = getDoorOn( "eastnorth" );
                 Door* eastsouthDoor = getDoorOn( "eastsouth" );
 
-                for ( std::vector< WallPiece * >::iterator wx = wallPieces.begin (); wx != wallPieces.end (); ++ wx )
+                for ( std::vector< WallPiece * >::iterator wx = wallSegments.begin (); wx != wallSegments.end (); ++ wx )
                 {
                         if ( ( *wx )->isAlongY() ) continue ;
 
@@ -536,8 +549,8 @@ void Room::convertWallsNearDoors ()
                                 ( eastnorthDoor != nilPointer && segment->getPosition() == eastnorthDoor->getCellX() + 2 ) ||
                                 ( eastsouthDoor != nilPointer && segment->getPosition() == eastsouthDoor->getCellX() + 2 ) )
                         {
-                                std::string imageName = segment->getNameOfImage() ;
-                                imageName = imageName.substr( 0, imageName.find_last_of( "." ) );
+                                std::string imageFileName = segment->getNameOfImageFile() ;
+                                std::string imageName = imageFileName.substr( 0, imageFileName.find_last_of( "." ) );
 
                                 const DescriptionOfItem* descriptionOfWall = ItemDescriptions::descriptions().getDescriptionByKind( imageName );
                                 if ( descriptionOfWall != nilPointer ) {
@@ -557,7 +570,7 @@ void Room::convertWallsNearDoors ()
 
         if ( resort )
                 // sort the pieces
-                std::sort( wallPieces.begin (), wallPieces.end (), WallPiece::compareWallPointers );
+                std::sort( wallSegments.begin (), wallSegments.end (), WallPiece::compareWallPointers );
 }
 
 void Room::addGridItemToContainer( const GridItemPtr& gridItem )
@@ -572,8 +585,8 @@ void Room::addGridItem( const GridItemPtr& gridItem )
         if ( gridItem == nilPointer ) return;
 
         if ( ( gridItem->getCellX() < 0 || gridItem->getCellY() < 0 ) ||
-                ( gridItem->getCellX() >= static_cast< int >( this->getTilesOnX() ) ||
-                        gridItem->getCellY() >= static_cast< int >( this->getTilesOnY() ) ) )
+                ( gridItem->getCellX() >= static_cast< int >( this->getCellsAlongX() ) ||
+                        gridItem->getCellY() >= static_cast< int >( this->getCellsAlongY() ) ) )
         {
                 std::cerr << "coordinates for " << gridItem->whichItemClass() << " are out of limits" << std::endl ;
                 return;
@@ -623,8 +636,8 @@ void Room::addGridItem( const GridItemPtr& gridItem )
                 return ;
         }
 
-        getMediator()->wantShadowFromGridItem( *gridItem );
-        getMediator()->wantToMaskWithGridItem( *gridItem );
+        getMediator()->castShadowFromGridItem( *gridItem );
+        getMediator()->wantMaskingWithGridItem( *gridItem );
 
         IF_DEBUG( std::cout << gridItem->whichItemClass() << " \"" << gridItem->getUniqueName() << "\" is yet part of room " << getNameOfRoomDescriptionFile() << std::endl )
 }
@@ -665,9 +678,9 @@ void Room::addFreeItem( const FreeItemPtr& freeItem )
                 return;
         }
 
-        if ( ( freeItem->getX() + freeItem->getWidthX() > static_cast< int >( this->getTilesOnX() * getSizeOfOneTile() ) )
+        if ( ( freeItem->getX() + freeItem->getWidthX() > static_cast< int >( this->getCellsAlongX() * getSizeOfOneCell() ) )
                 || ( freeItem->getY() - freeItem->getWidthY() + 1 < 0 )
-                        || ( freeItem->getY() > static_cast< int >( this->getTilesOnY() * getSizeOfOneTile() ) - 1 ) )
+                        || ( freeItem->getY() > static_cast< int >( this->getCellsAlongY() * getSizeOfOneCell() ) - 1 ) )
         {
                 std::cerr << "coordinates for " << freeItem->whichItemClass() << " are out of room" << std::endl ;
                 dumpItemInsideThisRoom( *freeItem );
@@ -709,8 +722,8 @@ void Room::addFreeItem( const FreeItemPtr& freeItem )
                 return;
         }
 
-        getMediator()->wantShadowFromFreeItem( *freeItem );
-        getMediator()->wantToMaskWithFreeItem( *freeItem );
+        getMediator()->castShadowFromFreeItem( *freeItem );
+        getMediator()->wantMaskingWithFreeItem( *freeItem );
 
         IF_DEBUG( std::cout << freeItem->whichItemClass() << " \"" << freeItem->getUniqueName() << "\" is yet in room " << getNameOfRoomDescriptionFile() << std::endl )
 }
@@ -844,11 +857,12 @@ bool Room::placeCharacterInRoom( const AvatarItemPtr & character, bool justEnter
                 return false;
         }
 
-        if ( ( character->getX() + character->getWidthX() > static_cast< int >( this->getTilesOnX() * getSizeOfOneTile() ) )
+        if ( ( character->getX() + character->getWidthX() > static_cast< int >( this->getCellsAlongX() * getSizeOfOneCell() ) )
                 || ( character->getY() - character->getWidthY() + 1 < 0 )
-                        || ( character->getY() > static_cast< int >( this->getTilesOnY() * getSizeOfOneTile() ) - 1 ) )
+                        || ( character->getY() > static_cast< int >( this->getCellsAlongY() * getSizeOfOneCell() ) - 1 ) )
         {
-                std::cerr << "coordinates for " << character->whichItemClass() << " are out of room" << std::endl ;
+                std::cerr << "coordinates for " << character->whichItemClass() << " are out of room"
+                                << " \"" << getNameOfRoomDescriptionFile() << "\"" << std::endl ;
                 dumpItemInsideThisRoom( *character );
                 return false;
         }
@@ -897,8 +911,8 @@ bool Room::placeCharacterInRoom( const AvatarItemPtr & character, bool justEnter
         if ( getMediator()->getActiveCharacter() == nilPointer )
                 getMediator()->activateCharacterByName( character->getOriginalKind() );
 
-        getMediator()->wantShadowFromFreeItem( *character );
-        getMediator()->wantToMaskWithFreeItem( *character );
+        getMediator()->castShadowFromFreeItem( *character );
+        getMediator()->wantMaskingWithFreeItem( *character );
 
         // add avatar item to room
         this->charactersYetInRoom.push_back( character );
@@ -930,8 +944,8 @@ void Room::dumpItemInsideThisRoom( const DescribedItem & item )
                         << " with dimensions " << item.getWidthX() << " x " << item.getWidthY() << " x " << item.getHeight()
                         << std::endl
                         << "   inside room " << getNameOfRoomDescriptionFile()
-                        << " of " << getTilesOnX () << " x " << getTilesOnY () << " tiles"
-                        << " each tile of " << getSizeOfOneTile () << " pixels"
+                        << " of " << getCellsAlongX () << " x " << getCellsAlongY () << " tiles"
+                        << " each tile of " << getSizeOfOneCell () << " pixels"
                         << std::endl ;
 }
 
@@ -964,16 +978,14 @@ void Room::copyAnotherCharacterAsEntered( const std::string & name )
         }
 }
 
-void Room::removeFloorAt( int tileX, int tileY )
+void Room::removeFloorAt( int cx, int cy )
 {
         FloorTile* tile = nilPointer ;
 
-        for ( std::vector< FloorTile* >::const_iterator i = floorTiles.begin (); i != floorTiles.end (); ++ i )
-        {
+        for ( std::vector< FloorTile* >::const_iterator i = floorTiles.begin (); i != floorTiles.end (); ++ i ) {
                 if ( *i == nilPointer ) continue ;
 
-                if ( ( *i )->getCellX() == tileX && ( *i )->getCellY() == tileY )
-                {
+                if ( ( *i )->getCellX() == cx && ( *i )->getCellY() == cy ) {
                         tile = *i ;
                         break ;
                 }
@@ -981,7 +993,7 @@ void Room::removeFloorAt( int tileX, int tileY )
 
         if ( tile != nilPointer ) removeFloorTile( tile );
 
-        floorTiles[ tileX + ( getTilesOnX() * tileY ) ] = nilPointer ;
+        floorTiles[ cx + ( getCellsAlongX() * cy ) ] = nilPointer ;
 }
 
 void Room::removeFloorTile( FloorTile * floorTile )
@@ -996,8 +1008,8 @@ void Room::removeWallPiece( WallPiece * segment )
 {
         if ( segment == nilPointer ) return ;
 
-        std::vector< WallPiece * >::iterator si = std::find( wallPieces.begin (), wallPieces.end (), segment );
-        if ( si != wallPieces.end () ) wallPieces.erase( si );
+        std::vector< WallPiece * >::iterator si = std::find( wallSegments.begin (), wallSegments.end (), segment );
+        if ( si != wallSegments.end () ) wallSegments.erase( si );
 
         delete segment ;
 }
@@ -1026,8 +1038,8 @@ void Room::removeGridItemByUniqueName( const std::string & uniqueName )
         }
 
         if ( foundGridItem != nilPointer ) {
-                getMediator()->wantShadowFromGridItem( * foundGridItem );
-                getMediator()->wantToMaskWithGridItem( * foundGridItem );
+                getMediator()->castShadowFromGridItem( * foundGridItem );
+                getMediator()->wantMaskingWithGridItem( * foundGridItem );
         }
 }
 
@@ -1051,8 +1063,8 @@ void Room::removeFreeItemByUniqueName( const std::string & uniqueName )
         }
 
         if ( foundFreeItem != nilPointer ) {
-                getMediator()->wantShadowFromFreeItem( * foundFreeItem );
-                getMediator()->wantToMaskWithFreeItem( * foundFreeItem );
+                getMediator()->castShadowFromFreeItem( * foundFreeItem );
+                getMediator()->wantMaskingWithFreeItem( * foundFreeItem );
         }
 }
 
@@ -1168,14 +1180,12 @@ void Room::dontDisappearOnJump ()
                         if ( gridItem.getBehavior() != nilPointer )
                         {
                                 std::string behavior = gridItem.getBehavior()->getNameOfBehavior();
-                                if ( behavior == "behavior of disappearance on jump into" ||
-                                                behavior == "behavior of slow disappearance on jump into" )
-                                {
+                                if ( behavior.find( behaviors::Volatile::when_above ) != std::string::npos ) {
                                         gridItem.setBehaviorOf( "still" );
 
                                         if ( ! GameManager::getInstance().isSimpleGraphicsSet() )
                                                 gridItem.getCurrentRawImageToChangeIt().multiplyWithColor (
-                                                        ( behavior == "behavior of slow disappearance on jump into" ) ?
+                                                        ( behavior == behaviors::Volatile::when_above_slower ) ?
                                                                 Color::byName( "magenta" ) : Color::byName( "red" ) );
                                         else
                                                 gridItem.getCurrentRawImageToChangeIt().invertColors() ;
@@ -1193,14 +1203,12 @@ void Room::dontDisappearOnJump ()
                 if ( freeItem.getBehavior() != nilPointer )
                 {
                         std::string behavior = freeItem.getBehavior()->getNameOfBehavior();
-                        if ( behavior == "behavior of disappearance on jump into" ||
-                                        behavior == "behavior of slow disappearance on jump into" )
-                        {
+                        if ( behavior.find( behaviors::Volatile::when_above ) != std::string::npos ) {
                                 freeItem.setBehaviorOf( "still" );
 
                                 if ( ! GameManager::getInstance().isSimpleGraphicsSet() )
                                         freeItem.getCurrentRawImageToChangeIt().multiplyWithColor (
-                                                ( behavior == "behavior of slow disappearance on jump into" ) ?
+                                                ( behavior == behaviors::Volatile::when_above_slower ) ?
                                                         Color::byName( "magenta" ) : Color::byName( "red" ) );
                                 else
                                         freeItem.getCurrentRawImageToChangeIt().invertColors() ;
@@ -1215,17 +1223,17 @@ void Room::dontDisappearOnJump ()
 
 unsigned int Room::getWidthOfRoomImage () const
 {
-        unsigned int roomW = ( getTilesOnX () + getTilesOnY () ) * ( getSizeOfOneTile () << 1 ) ;
+        unsigned int roomW = ( getCellsAlongX () + getCellsAlongY () ) * ( getSizeOfOneCell () << 1 ) ;
 
         if ( ( ! hasFloor() || ( ! hasDoorOn( "north" ) && ! hasDoorOn( "northeast" ) && ! hasDoorOn( "northwest" ) ) )
                 && ! hasDoorOn( "west" ) && ! hasDoorOn( "westnorth" ) && ! hasDoorOn( "westsouth" ) )
         {
-                roomW += getSizeOfOneTile () ;
+                roomW += getSizeOfOneCell () ;
         }
         if ( ( ! hasFloor() || ( ! hasDoorOn( "east" ) && ! hasDoorOn( "eastnorth" ) && ! hasDoorOn( "eastsouth" ) ) )
                 && ! hasDoorOn( "south" ) && ! hasDoorOn( "southeast" ) && ! hasDoorOn( "southwest" ) )
         {
-                roomW += getSizeOfOneTile () ;
+                roomW += getSizeOfOneCell () ;
         }
 
         return roomW ;
@@ -1233,7 +1241,7 @@ unsigned int Room::getWidthOfRoomImage () const
 
 unsigned int Room::getHeightOfRoomImage () const
 {
-        unsigned int roomH = /* height of plane */ ( getTilesOnX () + getTilesOnY () ) * getSizeOfOneTile ();
+        unsigned int roomH = /* height of plane */ ( getCellsAlongX () + getCellsAlongY () ) * getSizeOfOneCell ();
 
         roomH += /* room’s height in 3D */ ( Room::MaxLayers + 2 ) * Room::LayerHeight ;
         roomH += /* height of floor */ 8 ;
@@ -1241,7 +1249,7 @@ unsigned int Room::getHeightOfRoomImage () const
         if ( ! hasDoorOn( "south" ) && ! hasDoorOn( "southwest" ) && ! hasDoorOn( "southeast" ) &&
                 ! hasDoorOn( "west" ) && ! hasDoorOn( "westsouth" ) && ! hasDoorOn( "westnorth" ) )
         {
-                roomH += ( getSizeOfOneTile () >> 1 ) ;
+                roomH += ( getSizeOfOneCell () >> 1 ) ;
         }
 
         return roomH ;
@@ -1265,10 +1273,10 @@ void Room::draw ()
 
         // draw tiles o’floor
 
-        for ( unsigned int xCell = 0; xCell < getTilesOnX(); xCell ++ ) {
-                for ( unsigned int yCell = 0; yCell < getTilesOnY(); yCell ++ )
+        for ( unsigned int xCell = 0; xCell < getCellsAlongX(); xCell ++ ) {
+                for ( unsigned int yCell = 0; yCell < getCellsAlongY(); yCell ++ )
                 {
-                        unsigned int column = getTilesOnX() * yCell + xCell ;
+                        unsigned int column = getCellsAlongX() * yCell + xCell ;
                         FloorTile* tile = floorTiles[ column ];
 
                         if ( tile != nilPointer ) // there’s tile of floor here
@@ -1284,17 +1292,15 @@ void Room::draw ()
 
         // draw walls
         if ( GameManager::getInstance().getDrawingOfWalls () )
-        {
-                for ( std::vector< WallPiece * >::iterator wi = this->wallPieces.begin (); wi != this->wallPieces.end (); ++ wi )
+                for ( std::vector< WallPiece * >::iterator wi = this->wallSegments.begin (); wi != this->wallSegments.end (); ++ wi )
                         ( *wi )->draw ();
-        }
 
         getMediator()->lockGridItemsMutex() ;
         getMediator()->lockFreeItemsMutex() ;
 
         // draw grid items
 
-        for ( unsigned int i = 0 ; i < getTilesOnX() * getTilesOnY() ; i ++ )
+        for ( unsigned int i = 0 ; i < getCellsAlongX() * getCellsAlongY() ; i ++ )
         {
                 std::vector < GridItemPtr > columnToDraw = this->gridItems[ this->drawingSequence[ i ] ];
                 for ( std::vector< GridItemPtr >::iterator gi = columnToDraw.begin () ; gi != columnToDraw.end () ; ++ gi )
@@ -1341,7 +1347,7 @@ void Room::draw ()
         getMediator()->unlockGridItemsMutex() ;
 
 #if defined( SHOW_ORIGIN_OF_ROOM ) && SHOW_ORIGIN_OF_ROOM
-        // draw point of the room’s origin
+        // draw the point of the room’s origin
         if ( FlickeringColor::flickerWhiteAndTransparent() != Color::whiteColor() ) {
                 allegro::fillCircle( getX0(), getY0(), 3, Color::blackColor().toAllegroColor() );
                 where.drawPixelAt( getX0(), getY0(), Color::whiteColor().toAllegroColor() );
@@ -1354,23 +1360,23 @@ void Room::draw ()
 
 void Room::calculateBounds()
 {
-        unsigned int oneTileLong = getSizeOfOneTile () ;
+        unsigned int oneCell = getSizeOfOneCell () ;
 
-        bounds[ "north" ] = hasDoorOn( "north" ) || hasDoorOn( "northeast" ) || hasDoorOn( "northwest" ) || ! hasFloor() ? oneTileLong : 0 ;
-        bounds[ "east" ] = hasDoorOn( "east" ) || hasDoorOn( "eastnorth" ) || hasDoorOn( "eastsouth" ) || ! hasFloor() ? oneTileLong : 0 ;
-        bounds[ "south" ] = oneTileLong * getTilesOnX() - ( hasDoorOn( "south" ) || hasDoorOn( "southeast" ) || hasDoorOn( "southwest" )  ? oneTileLong : 0 );
-        bounds[ "west" ] = oneTileLong * getTilesOnY() - ( hasDoorOn( "west" ) || hasDoorOn( "westnorth" ) || hasDoorOn( "westsouth" )  ? oneTileLong : 0 );
+        bounds[ "north" ] = hasDoorOn( "north" ) || hasDoorOn( "northeast" ) || hasDoorOn( "northwest" ) || ! hasFloor() ? oneCell : 0 ;
+        bounds[ "east" ] = hasDoorOn( "east" ) || hasDoorOn( "eastnorth" ) || hasDoorOn( "eastsouth" ) || ! hasFloor() ? oneCell : 0 ;
+        bounds[ "south" ] = oneCell * getCellsAlongX() - ( hasDoorOn( "south" ) || hasDoorOn( "southeast" ) || hasDoorOn( "southwest" )  ? oneCell : 0 );
+        bounds[ "west" ] = oneCell * getCellsAlongY() - ( hasDoorOn( "west" ) || hasDoorOn( "westnorth" ) || hasDoorOn( "westsouth" )  ? oneCell : 0 );
 
         if ( this->isTripleRoom () ) {
                 // limits for a triple room
-                bounds[ "northeast" ] = hasDoorOn( "northeast" ) ? doors[ "northeast" ]->getLintel()->getX() + doors[ "northeast" ]->getLintel()->getWidthX() - oneTileLong : bounds[ "north" ];
-                bounds[ "northwest" ] = hasDoorOn( "northwest" ) ? doors[ "northwest" ]->getLintel()->getX() + doors[ "northwest" ]->getLintel()->getWidthX() - oneTileLong : bounds[ "north" ];
-                bounds[ "southeast" ] = hasDoorOn( "southeast" ) ? doors[ "southeast" ]->getLintel()->getX() + oneTileLong : bounds[ "south" ];
-                bounds[ "southwest" ] = hasDoorOn( "southwest" ) ? doors[ "southwest" ]->getLintel()->getX() + oneTileLong : bounds[ "south" ];
-                bounds[ "eastnorth" ] = hasDoorOn( "eastnorth" ) ? doors[ "eastnorth" ]->getLintel()->getY() + doors[ "eastnorth" ]->getLintel()->getWidthY() - oneTileLong : bounds[ "east" ];
-                bounds[ "eastsouth" ] = hasDoorOn( "eastsouth" ) ? doors[ "eastsouth" ]->getLintel()->getY() + doors[ "eastsouth" ]->getLintel()->getWidthY() - oneTileLong : bounds[ "east" ];
-                bounds[ "westnorth" ] = hasDoorOn( "westnorth" ) ? doors[ "westnorth" ]->getLintel()->getY() + oneTileLong : bounds[ "west" ];
-                bounds[ "westsouth" ] = hasDoorOn( "westsouth" ) ? doors[ "westsouth" ]->getLintel()->getY() + oneTileLong : bounds[ "west" ];
+                bounds[ "northeast" ] = hasDoorOn( "northeast" ) ? doors[ "northeast" ]->getLintel()->getX() + doors[ "northeast" ]->getLintel()->getWidthX() - oneCell : bounds[ "north" ];
+                bounds[ "northwest" ] = hasDoorOn( "northwest" ) ? doors[ "northwest" ]->getLintel()->getX() + doors[ "northwest" ]->getLintel()->getWidthX() - oneCell : bounds[ "north" ];
+                bounds[ "southeast" ] = hasDoorOn( "southeast" ) ? doors[ "southeast" ]->getLintel()->getX() + oneCell : bounds[ "south" ];
+                bounds[ "southwest" ] = hasDoorOn( "southwest" ) ? doors[ "southwest" ]->getLintel()->getX() + oneCell : bounds[ "south" ];
+                bounds[ "eastnorth" ] = hasDoorOn( "eastnorth" ) ? doors[ "eastnorth" ]->getLintel()->getY() + doors[ "eastnorth" ]->getLintel()->getWidthY() - oneCell : bounds[ "east" ];
+                bounds[ "eastsouth" ] = hasDoorOn( "eastsouth" ) ? doors[ "eastsouth" ]->getLintel()->getY() + doors[ "eastsouth" ]->getLintel()->getWidthY() - oneCell : bounds[ "east" ];
+                bounds[ "westnorth" ] = hasDoorOn( "westnorth" ) ? doors[ "westnorth" ]->getLintel()->getY() + oneCell : bounds[ "west" ];
+                bounds[ "westsouth" ] = hasDoorOn( "westsouth" ) ? doors[ "westsouth" ]->getLintel()->getY() + oneCell : bounds[ "west" ];
         }
 }
 
@@ -1447,7 +1453,7 @@ bool Room::calculateEntryCoordinates( const std::string & way,
 
         if ( way == "above" || way == "below" || way == "via teleport" || way == "via second teleport" )
         {
-                const int limitOfSingleRoom = maxTilesOfSingleRoom * getSizeOfOneTile ();
+                const int limitOfSingleRoom = Room::max_single_room_size * getSizeOfOneCell ();
 
                 if ( ( northToSouth > limitOfSingleRoom && previousNorth2South <= limitOfSingleRoom )
                         || ( northToSouth <= limitOfSingleRoom && previousNorth2South > limitOfSingleRoom ) )
@@ -1469,32 +1475,32 @@ bool Room::calculateEntryCoordinates( const std::string & way,
         else if ( way == "below" ) *z = Room::LayerHeight ;
 
         bool okay = false ;
-        unsigned int oneTileSize = getSizeOfOneTile ();
+        unsigned int oneCellSize = getSizeOfOneCell ();
 
         // calculate coordinates by the way of entry
-        switch ( Way( way ).getIntegerOfWay () )
+        switch ( Way( way ).toInteger() )
         {
                 case Way::North:
-                        *x = bounds[ way ] - oneTileSize + 1 ;
+                        *x = bounds[ way ] - oneCellSize + 1 ;
                         *y = leftJamb->getY() - leftJamb->getWidthY() ;
                         okay = true ;
                         break;
 
                 case Way::South:
-                        *x = bounds[ way ] + oneTileSize - widthX ;
+                        *x = bounds[ way ] + oneCellSize - widthX ;
                         *y = leftJamb->getY() - leftJamb->getWidthY() ;
                         okay = true ;
                         break;
 
                 case Way::East:
                         *x = leftJamb->getX() + leftJamb->getWidthX() ;
-                        *y = bounds[ way ] - oneTileSize + widthY ;
+                        *y = bounds[ way ] - oneCellSize + widthY ;
                         okay = true ;
                         break;
 
                 case Way::West:
                         *x = leftJamb->getX() + leftJamb->getWidthX() ;
-                        *y = bounds[ way ] + oneTileSize - 1 ;
+                        *y = bounds[ way ] + oneCellSize - 1 ;
                         okay = true ;
                         break;
 
@@ -1582,15 +1588,15 @@ int Room::getXCenterForItem( int widthX )
 {
         return
                 ( ( getLimitAt( "south" ) - getLimitAt( "north" ) + widthX ) >> 1 )
-                        + ( hasDoorOn( "north" ) ? getSizeOfOneTile() >> 1 : 0 )
-                                - ( hasDoorOn( "south" ) ? getSizeOfOneTile() >> 1 : 0 ) ;
+                        + ( hasDoorOn( "north" ) ? getSizeOfOneCell() >> 1 : 0 )
+                                - ( hasDoorOn( "south" ) ? getSizeOfOneCell() >> 1 : 0 ) ;
 }
 
 int Room::getYCenterForItem( int widthY )
 {
         return
                 ( ( getLimitAt( "west" ) - getLimitAt( "east" ) + widthY ) >> 1 )
-                        + ( hasDoorOn( "east" ) ? getSizeOfOneTile() >> 1 : 0 )
-                                - ( hasDoorOn( "west" ) ? getSizeOfOneTile() >> 1 : 0 )
+                        + ( hasDoorOn( "east" ) ? getSizeOfOneCell() >> 1 : 0 )
+                                - ( hasDoorOn( "west" ) ? getSizeOfOneCell() >> 1 : 0 )
                                         - 1 ;
 }

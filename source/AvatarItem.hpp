@@ -1,6 +1,6 @@
 // The free and open source remake of Head over Heels
 //
-// Copyright © 2025 Douglas Mencken dougmencken@gmail.com
+// Copyright © 2026 Douglas Mencken dougmencken@gmail.com
 // Copyright © 2008 Jorge Rodríguez Santos
 // Original game by Jon Ritman and Bernie Drummond
 //
@@ -70,17 +70,17 @@ public :
          */
         void useDoughnutHorn () ;
 
-        unsigned short getQuickSteps () const ;
+        unsigned short howManyBonusQuickSteps () const ;
 
         void activateBonusQuickSteps () ;
 
         void decrementBonusQuickSteps () ;
 
-        unsigned short getHighJumps () const ;
+        unsigned short howManyBonusBigJumps () const ;
 
-        void addBonusHighJumps ( unsigned char howMany ) ;
+        void addBonusBigJumps ( unsigned char howMany ) ;
 
-        void decrementBonusHighJumps () ;
+        void decrementBonusBigJumps () ;
 
         short getShieldPoints () const ;
         double getShieldSeconds () const ;
@@ -110,7 +110,7 @@ public :
         /**
          * Metamorph into another kind of item, such as into bubbles when a character teleports
          */
-        virtual void metamorphInto ( const std::string & newKind, const std::string & initiatedBy ) ;
+        virtual void metamorphInto ( const std::string & newKind, const std::string & causedBy ) ;
 
         /**
          * Does this character have the temporary invulnerability or not

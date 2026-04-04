@@ -1,6 +1,6 @@
 <room scenery="byblos">
-    <xTiles>14</xTiles>
-    <yTiles>6</yTiles>
+    <cells-x>14</cells-x>
+    <cells-y>6</cells-y>
     <color>white</color>
     <floorKind>mortal</floorKind>
     <walls>
@@ -90,7 +90,7 @@
         <item x="3" y="0" z="0">
             <kind>conveyor</kind>
             <orientation>south</orientation>
-            <behavior>behavior of disappearance on jump into</behavior>
+            <behavior>vanishing when some free dude is above</behavior>
             <class>griditem</class>
         </item>
         <item x="4" y="0" z="0">
@@ -176,7 +176,7 @@
         <item x="8" y="2" z="0">
             <kind>conveyor</kind>
             <orientation>west</orientation>
-            <behavior>behavior of disappearance on jump into</behavior>
+            <behavior>vanishing when some free dude is above</behavior>
             <class>griditem</class>
         </item>
         <item x="13" y="2" z="2">
@@ -249,7 +249,7 @@
         <item x="10" y="5" z="0">
             <kind>conveyor</kind>
             <orientation>south</orientation>
-            <behavior>behavior of disappearance on jump into</behavior>
+            <behavior>vanishing when some free dude is above</behavior>
             <class>griditem</class>
         </item>
         <item x="11" y="5" z="0">
@@ -276,7 +276,6 @@
         </item>
         <item x="13" y="2" z="-1">
             <kind>byblos-door-south</kind>
-            <where>south</where>
             <class>door</class>
         </item>
     </items>

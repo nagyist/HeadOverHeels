@@ -1,6 +1,6 @@
 <room scenery="blacktooth">
-    <xTiles>5</xTiles>
-    <yTiles>9</yTiles>
+    <cells-x>5</cells-x>
+    <cells-y>9</cells-y>
     <color>cyan</color>
     <floorKind>plain</floorKind>
     <walls>
@@ -63,7 +63,7 @@
             <class>griditem</class>
         </item>
         <item x="0" y="5" z="0">
-            <kind>trampoline</kind>
+            <kind>spring-stool</kind>
             <behavior>behavior of spring stool</behavior>
             <class>freeitem</class>
         </item>
@@ -96,7 +96,6 @@
         </item>
         <item x="4" y="4" z="-1">
             <kind>blacktooth-door-south</kind>
-            <where>south</where>
             <class>door</class>
         </item>
     </items>

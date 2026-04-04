@@ -1,6 +1,6 @@
 <room scenery="penitentiary">
-    <xTiles>7</xTiles>
-    <yTiles>7</yTiles>
+    <cells-x>7</cells-x>
+    <cells-y>7</cells-y>
     <color>white</color>
     <floorKind>absent</floorKind>
     <walls>
@@ -64,7 +64,7 @@
         </item>
         <item x="4" y="1" z="5">
             <kind>brick1</kind>
-            <behavior>behavior of disappearance on jump into</behavior>
+            <behavior>vanishing when some free dude is above</behavior>
             <class>griditem</class>
         </item>
         <item x="6" y="1" z="7">

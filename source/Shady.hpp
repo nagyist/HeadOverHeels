@@ -1,6 +1,6 @@
 // The free and open source remake of Head over Heels
 //
-// Copyright © 2025 Douglas Mencken dougmencken@gmail.com
+// Copyright © 2026 Douglas Mencken dougmencken@gmail.com
 // Copyright © 2008 Jorge Rodríguez Santos
 // Original game by Jon Ritman and Bernie Drummond
 //
@@ -17,11 +17,11 @@ class Shady
 
 public:
 
-        Shady( ) : wantShadow( true )  { }
+        Shady( ) : wantShadow( false )  {}
 
-        Shady( bool wanna ) : wantShadow( wanna )  { }
+        Shady( bool wanna ) : wantShadow( wanna )  {}
 
-        virtual ~Shady( ) { }
+        virtual ~Shady( ) {}
 
         bool getWantShadow () const {  return wantShadow ;  }
 

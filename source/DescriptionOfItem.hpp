@@ -1,6 +1,6 @@
 // The free and open source remake of Head over Heels
 //
-// Copyright © 2025 Douglas Mencken dougmencken@gmail.com
+// Copyright © 2026 Douglas Mencken dougmencken@gmail.com
 // Copyright © 2008 Jorge Rodríguez Santos
 // Original game by Jon Ritman and Bernie Drummond
 //
@@ -68,8 +68,8 @@ public:
         bool isMortal() const {  return mortal ;  }
         void setMortal( bool newMortal ) {  this->mortal = newMortal ;  }
 
-        const std::string & getNameOfPicturesFile () const {  return this->nameOfPicturesFile ;  }
-        void setNameOfPicturesFile ( const std::string & newPicturesFile ) {  this->nameOfPicturesFile = newPicturesFile ;  }
+        const std::string & getNameOfFramesFile () const {  return this->nameOfFramesFile ;  }
+        void setNameOfFramesFile ( const std::string & newFramesFile ) {  this->nameOfFramesFile = newFramesFile ;  }
 
         unsigned int getWidthOfFrame () const {  return widthOfFrame ;  }
         void setWidthOfFrame( unsigned int newWidthOfFrame ) {  this->widthOfFrame = newWidthOfFrame ;  }
@@ -95,7 +95,7 @@ public:
                 this->sequenceOFrames = newSequence ;
         }
 
-        void makeSequenceOFrames( unsigned int howMany )
+        void setSimpleSequenceOFrames( unsigned int howMany )
         {
                 if ( this->sequenceOFrames.size() > 0 ) this->sequenceOFrames.clear () ;
 
@@ -155,7 +155,7 @@ private:
         /**
          * The file with graphics for this item
          */
-        std::string nameOfPicturesFile ;
+        std::string nameOfFramesFile ;
 
         /**
          * The width and height in pixels of a single frame of the item’s image

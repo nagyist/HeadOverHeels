@@ -1,6 +1,6 @@
 // The free and open source remake of Head over Heels
 //
-// Copyright © 2025 Douglas Mencken dougmencken@gmail.com
+// Copyright © 2026 Douglas Mencken dougmencken@gmail.com
 // Copyright © 2008 Jorge Rodríguez Santos
 // Original game by Jon Ritman and Bernie Drummond
 //
@@ -35,7 +35,7 @@ public :
 
                 setEscapeAction( this->menuOfSavedGames.isForLoading()
                                         ? static_cast< Action * >( /* to the main menu */ new PresentTheMainMenu() )
-                                        : static_cast< Action * >( /* back to the game */ new ContinueGame( true ) ) );
+                                        : static_cast< Action * >( /* back to the game */ new ContinueGame() ) );
 
                 addWidget( & this->menuOfSavedGames );
                 setKeyHandler( & this->menuOfSavedGames );

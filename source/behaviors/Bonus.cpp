@@ -8,6 +8,7 @@
 #include "Mediator.hpp"
 #include "BonusManager.hpp"
 #include "SoundManager.hpp"
+#include "Volatile.hpp"
 
 
 namespace behaviors
@@ -52,7 +53,7 @@ bool Bonus::update ()
 
                         // fall if it’s not taken
                         if ( getCurrentActivity() != activities::Activity::Vanishing )
-                                setCurrentActivity( activities::Activity::Falling );
+                                setCurrentActivity( activities::Activity::Falling, Motion2D::rest() );
 
                         break;
 
@@ -68,12 +69,12 @@ bool Bonus::update ()
                                 changeActivityDueTo( activities::Activity::Vanishing, taker );
                         }
                         // otherwise some other item is pushing the bonus
-                        else if ( speedTimer->getValue() > bonusItem.getSpeed() )
+                        else if ( speedTimer->get() > bonusItem.getSpeed() )
                         {
                                 activities::Displacing::getInstance().displace( *this, true );
 
                                 // to falling
-                                setCurrentActivity( activities::Activity::Falling );
+                                setCurrentActivity( activities::Activity::Falling, Motion2D::rest() );
 
                                 speedTimer->go() ;
                         }
@@ -82,30 +83,27 @@ bool Bonus::update ()
 
                 case activities::Activity::Dragged:
                         // the bonus item is on a conveyor
-                        if ( speedTimer->getValue() > bonusItem.getSpeed() )
+                        if ( speedTimer->get() > bonusItem.getSpeed() )
                         {
                                 activities::Displacing::getInstance().displace( *this, true );
 
                                 // to falling
-                                setCurrentActivity( activities::Activity::Falling );
+                                setCurrentActivity( activities::Activity::Falling, Motion2D::rest() );
 
                                 speedTimer->go() ;
                         }
                         break;
 
                 case activities::Activity::Falling:
-                        if ( bonusItem.getZ() == 0 && ! bonusItem.getMediator()->getRoom()->hasFloor() )
+                        if ( bonusItem.getZ() == 0 && ! bonusItem.getMediator()->getRoom().hasFloor() )
                         {       // disappear when at the bottom of a room without floor
                                 present = false ;
                         }
                         // is it time to fall
-                        else if ( fallTimer->getValue() > bonusItem.getWeight() )
+                        else if ( fallTimer->get() > bonusItem.getWeight() )
                         {
                                 if ( ! activities::Falling::getInstance().fall( *this ) )
-                                {
-                                        // to waiting
-                                        setCurrentActivity( activities::Activity::Waiting );
-                                }
+                                        beWaiting() ;
 
                                 fallTimer->go() ;
 
@@ -134,7 +132,7 @@ bool Bonus::update ()
                         break ;
 
                 case activities::Activity::Vanishing:
-                        if ( disappearanceTimer->getValue() > 0.100 )
+                        if ( disappearanceTimer->get() > 0.100 )
                         {
                                 // play the sound of taking
                                 SoundManager::getInstance().play( bonusItem.getKind (), "vanish" );
@@ -143,7 +141,7 @@ bool Bonus::update ()
                                 BonusManager::getInstance().markAsAbsent(
                                         BonusInRoom(
                                                 bonusItem.getKind (),
-                                                bonusItem.getMediator()->getRoom()->getNameOfRoomDescriptionFile ()
+                                                bonusItem.getMediator()->getRoom().getNameOfRoomDescriptionFile ()
                                         ) );
 
                                 const AbstractItemPtr & taker = getWhatAffectedThisBehavior ();
@@ -156,7 +154,7 @@ bool Bonus::update ()
 
                                         bonusItem.changeHeightTo( 0 );
                                         bonusItem.metamorphInto( "bubbles", "vanishing bonus item" );
-                                        bonusItem.setBehaviorOf( "behavior of disappearance in time" );
+                                        bonusItem.setBehaviorOf( behaviors::Volatile::after_a_while );
                                 }
                                 else
                                         present = false ; // no bubbles for a crown, just disappear
@@ -184,17 +182,17 @@ bool Bonus::mayTake( const AvatarItem & taker )
         }
 
         return ( taker.isHead() && ( magicItem == "quick-steps" || magicItem == "horn" || magicItem == "donuts" ) )
-                        || ( taker.isHeels()  && ( magicItem == "high-jumps" || magicItem == "handbag" ) )
+                        || ( taker.isHeels()  && ( magicItem == "big-jumps" || magicItem == "handbag" ) )
                 || ( taker.isHeadOverHeels() && ( magicItem == "handbag" || magicItem == "horn" || magicItem == "donuts" ) ) ;
 }
 
 void Bonus::takeIt( AvatarItem & whoTakes )
 {
         const std::string & whichItem = dynamic_cast< DescribedItem & >( getItem() ).getOriginalKind ();
+        std::cout << "taking bonus \"" << whichItem << "\"" << std::endl ;
 
         if ( whichItem == "donuts" ) {
-                const unsigned short DonutsPerBox = 6 ;
-                whoTakes.addDonuts( DonutsPerBox );
+                whoTakes.addDonuts( Bonus::DonutsPerBox );
         }
         else if ( whichItem == "extra-life" ) {
                 whoTakes.addLives( 2 );
@@ -202,8 +200,8 @@ void Bonus::takeIt( AvatarItem & whoTakes )
         else if ( whichItem == "quick-steps" ) {
                 whoTakes.activateBonusQuickSteps () ;
         }
-        else if ( whichItem == "high-jumps" ) {
-                whoTakes.addBonusHighJumps( 10 );
+        else if ( whichItem == "big-jumps" ) {
+                whoTakes.addBonusBigJumps( 10 );
         }
         else if ( whichItem == "shield" ) {
                 whoTakes.activateShield () ;

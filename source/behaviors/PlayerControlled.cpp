@@ -21,7 +21,7 @@ using behaviors::PlayerControlled ;
 PlayerControlled::PlayerControlled( AvatarItem & item, const std::string & behavior )
         : Behavior( item, behavior )
         , jumpPhase( -1 )
-        , highJump( false )
+        , bigJump( false )
         , automoveStepsRemained( automatic_steps )
         , quickSteps( 0 )
         , speedTimer( new Timer () )
@@ -35,12 +35,23 @@ PlayerControlled::PlayerControlled( AvatarItem & item, const std::string & behav
 
 PlayerControlled::~PlayerControlled( )
 {
-        jumpVector.clear() ;
-        highJumpVector.clear() ;
+        this->jumpVector.clear() ;
+        this->bigJumpVector.clear() ;
 }
 
 bool PlayerControlled::update ()
 {
+        const Activity & activity = getCurrentActivity() ;
+
+        if ( activity == activities::Activity::BeginTeletransportation )
+                enterTeletransport ();
+        else
+        if ( activity == activities::Activity::EndTeletransportation )
+                exitTeletransport ();
+        else
+        if ( activity == activities::Activity::MetLethalItem || activity == activities::Activity::Vanishing )
+                collideWithALethalItem ();
+
         // play sound for the current activity
         SoundManager::getInstance().play (
                         dynamic_cast< const ::DescribedItem & >( getItem() ).getOriginalKind(),
@@ -52,16 +63,6 @@ bool PlayerControlled::isInvulnerableToLethalItems () const
 {
         return dynamic_cast< const ::AvatarItem & >( getItem () ).hasShield ()
                         || GameManager::getInstance().isImmuneToCollisionsWithMortalItems () ;
-}
-
-void PlayerControlled::setCurrentActivity ( const Activity & newActivity )
-{
-        // nullify “changed due to” item
-        Behavior::setCurrentActivity( getCurrentActivity() );
-
-        if ( newActivity == activities::Activity::MetLethalItem && isInvulnerableToLethalItems () ) return ;
-
-        Behavior::setCurrentActivity( newActivity );
 }
 
 void PlayerControlled::setCurrentActivity ( const Activity & newActivity, const Motion2D & velocity )
@@ -91,10 +92,10 @@ void PlayerControlled::wait ()
         {
                 speedTimer->go() ;
 
-                setCurrentActivity( activities::Activity::Falling );
+                setCurrentActivity( activities::Activity::Falling, Motion2D::rest() );
 
                 if ( character.isHead ()
-                                && character.getQuickSteps() > 0
+                                && character.howManyBonusQuickSteps() > 0
                                         && this->quickSteps < 4 )
                         this->quickSteps = 0 ; // reset the quick steps counter
         }
@@ -107,15 +108,15 @@ void PlayerControlled::move ()
         if ( character.isFrozen() ) return ;
 
         // apply the effect of quick steps bonus bunny
-        double speed = character.getSpeed() / ( character.getQuickSteps() > 0 ? 2 : 1 );
+        double speed = character.getSpeed() / ( character.howManyBonusQuickSteps() > 0 ? 2 : 1 );
 
         // is it time to move
-        if ( speedTimer->getValue() > speed )
+        if ( speedTimer->get() > speed )
         {
                 bool moved = activities::Moving::getInstance().move( *this, true );
 
                 // decrement the quick steps
-                if ( character.getQuickSteps() > 0
+                if ( character.howManyBonusQuickSteps() > 0
                                 && moved && getCurrentActivity() != activities::Activity::Falling )
                 {
                         this->quickSteps ++ ;
@@ -137,10 +138,10 @@ void PlayerControlled::automove ()
         ::AvatarItem & character = dynamic_cast< ::AvatarItem & >( getItem () );
 
         // apply the effect of quick steps bonus bunny
-        double speed = character.getSpeed() / ( character.getQuickSteps() > 0 ? 2 : 1 );
+        double speed = character.getSpeed() / ( character.howManyBonusQuickSteps() > 0 ? 2 : 1 );
 
         // is it time to move
-        if ( speedTimer->getValue() > speed )
+        if ( speedTimer->get() > speed )
         {
                 // move it
                 activities::Moving::getInstance().move( *this, true );
@@ -154,8 +155,8 @@ void PlayerControlled::automove ()
                         -- this->automoveStepsRemained ;
                 }
                 else {  // done auto~moving
-                        this->automoveStepsRemained = automatic_steps ; // reset remained steps
-                        setCurrentActivity( activities::Activity::Waiting );
+                        this->automoveStepsRemained = automatic_steps ; // reset remaining steps
+                        beWaiting() ;
                 }
         }
 
@@ -196,35 +197,49 @@ bool PlayerControlled::moveKeyChangesHeading ()
         const InputManager & input = InputManager::getInstance ();
         ::AvatarItem & avatar = dynamic_cast< ::AvatarItem & >( getItem () );
 
+        std::string headingBefore = avatar.getHeading() ;
+        std::string headingAfter = headingBefore ;
+
         if ( input.movenorthTyped() ) {
                 anyMoveTyped = true ;
-                avatar.changeHeading( "north" );
+                headingAfter = "north" ;
         }
         else if ( input.movesouthTyped() ) {
                 anyMoveTyped = true ;
-                avatar.changeHeading( "south" );
+                headingAfter = "south" ;
         }
         else if ( input.moveeastTyped() ) {
                 anyMoveTyped = true ;
-                avatar.changeHeading( "east" );
+                headingAfter = "east" ;
         }
         else if ( input.movewestTyped() ) {
                 anyMoveTyped = true ;
-                avatar.changeHeading( "west" );
+                headingAfter = "west" ;
         }
+
+        if ( anyMoveTyped && headingBefore != headingAfter )
+                avatar.changeHeading( headingAfter );
+
+#if defined( DEBUG_ACTIVITIES ) && DEBUG_ACTIVITIES
+        if ( anyMoveTyped && headingBefore != avatar.getHeading() )
+                std::cout << "in PlayerControlled::moveKeyChangesHeading() "
+                                << avatar.getOriginalKind() << "’s heading changed"
+                                << " from \"" << headingBefore << "\" to \"" << avatar.getHeading() << "\""
+                                << std::endl ;
+#endif
 
         return anyMoveTyped ;
 }
 
 void PlayerControlled::displace ()
 {
-        if ( speedTimer->getValue() > dynamic_cast< const ::DescribedItem & >( getItem() ).getSpeed() )
+        if ( speedTimer->get() > dynamic_cast< const ::DescribedItem & >( getItem() ).getSpeed() )
         {
                 activities::Displacing::getInstance().displace( *this, true );
                 // when the displacement couldn’t be performed due to a collision
                 // then the activity is propagated to the collided items
 
-                setCurrentActivity( activities::Activity::Waiting );
+                beWaiting() ;
 
                 speedTimer->go() ;
         }
@@ -241,43 +256,39 @@ void PlayerControlled::handleMoveKeyWhenDragged ()
 
         if ( input.movenorthTyped() ) {
                 avatar.changeHeading( "north" );
-                setCurrentActivity( whatDoing == activities::Activity::Dragged && whereMoving.isMovingOnlySouth()
-                                        ? activities::Activity::CancelDragging
-                                        : activities::Activity::Moving );
+
+                setCurrentActivity(
+                        activities::Activity::Moving,
+                        ( whatDoing == activities::Activity::Dragged && whereMoving.isMovingOnlySouth() )
+                                ? /* cancel draggin’ */ Motion2D::rest()
+                                : whereMoving.add( Motion2D::movingNorth() ) );
         }
         else if ( input.movesouthTyped() ) {
                 avatar.changeHeading( "south" );
-                setCurrentActivity( whatDoing == activities::Activity::Dragged && whereMoving.isMovingOnlyNorth()
-                                        ? activities::Activity::CancelDragging
-                                        : activities::Activity::Moving );
+
+                setCurrentActivity(
+                        activities::Activity::Moving,
+                        ( whatDoing == activities::Activity::Dragged && whereMoving.isMovingOnlyNorth() )
+                                ? /* cancel draggin’ */ Motion2D::rest()
+                                : whereMoving.add( Motion2D::movingSouth() ) );
         }
         else if ( input.moveeastTyped() ) {
                 avatar.changeHeading( "east" );
-                setCurrentActivity( whatDoing == activities::Activity::Dragged && whereMoving.isMovingOnlyWest()
-                                        ? activities::Activity::CancelDragging
-                                        : activities::Activity::Moving );
+
+                setCurrentActivity(
+                        activities::Activity::Moving,
+                        ( whatDoing == activities::Activity::Dragged && whereMoving.isMovingOnlyWest() )
+                                ? /* cancel draggin’ */ Motion2D::rest()
+                                : whereMoving.add( Motion2D::movingEast() ) );
         }
         else if ( input.movewestTyped() ) {
                 avatar.changeHeading( "west" );
-                setCurrentActivity( whatDoing == activities::Activity::Dragged && whereMoving.isMovingOnlyEast()
-                                        ? activities::Activity::CancelDragging
-                                        : activities::Activity::Moving );
-        }
-}
 
-void PlayerControlled::cancelDragging ()
-{
-        ::AvatarItem & character = dynamic_cast< ::AvatarItem & >( getItem () );
-
-        if ( ! character.isFrozen() )
-        {
-                if ( speedTimer->getValue() > character.getSpeed() ) {
-                        activities::Moving::getInstance().move( *this, false );
-
-                        speedTimer->go() ;
-
-                        character.animate ();
-                }
+                setCurrentActivity(
+                        activities::Activity::Moving,
+                        ( whatDoing == activities::Activity::Dragged && whereMoving.isMovingOnlyEast() )
+                                ? /* cancel draggin’ */ Motion2D::rest()
+                                : whereMoving.add( Motion2D::movingWest() ) );
         }
 }
 
@@ -285,14 +296,15 @@ void PlayerControlled::fall ()
 {
         ::AvatarItem & character = dynamic_cast< ::AvatarItem & >( getItem () );
 
-        if ( fallTimer->getValue() > character.getWeight() )
+        if ( fallTimer->get() > character.getWeight() )
         {
                 if ( activities::Falling::getInstance().fall( *this ) ) {
                         if ( character.canAdvanceTo( 0, 0, -1 ) /* there’s nothing below the character */ )
-                                character.changeFrame( fallFrames[ character.getHeading () ] );
+                                character.setSequenceAndFrame( fallFrames[ character.getHeading() ].first,
+                                                                fallFrames[ character.getHeading() ].second );
                 }
                 else if ( getCurrentActivity() != activities::Activity::MetLethalItem || isInvulnerableToLethalItems() )
-                        setCurrentActivity( activities::Activity::Waiting );
+                        beWaiting() ;
 
                 fallTimer->go() ;
         }
@@ -305,29 +317,31 @@ void PlayerControlled::glide ()
 {
         ::AvatarItem & character = dynamic_cast< ::AvatarItem & >( getItem () );
 
-        if ( glideTimer->getValue() > character.getWeight() )
+        if ( glideTimer->get() > character.getWeight() )
         {
                 if ( ! activities::Falling::getInstance().fall( * this ) &&
                         ( getCurrentActivity() != activities::Activity::MetLethalItem || isInvulnerableToLethalItems() ) )
                 {
                         // not falling, back to waiting
-                        setCurrentActivity( activities::Activity::Waiting );
+                        beWaiting() ;
                 }
 
                 glideTimer->go() ;
         }
 
-        if ( speedTimer->getValue() > character.getSpeed() * ( character.isHeadOverHeels() ? 2 : 1 ) )
+        if ( speedTimer->get() > character.getSpeed() * ( character.isHeadOverHeels() ? 2 : 1 ) )
         {
-                Activity priorActivity = getCurrentActivity() ;
+                const Activity & priorActivity = getCurrentActivity() ;
+                const Motion2D & priorMotion = get2DVelocityVector() ;
 
-                setCurrentActivity( activities::Activity::Moving );
+                setCurrentActivity( activities::Activity::Moving, character.getHeading() );
                 activities::Moving::getInstance().move( *this, false );
 
-                setCurrentActivity( priorActivity );
+                setCurrentActivity( priorActivity, priorMotion );
 
                 // may turn while gliding so update the frame of falling
-                character.changeFrame( fallFrames[ character.getHeading() ] );
+                character.setSequenceAndFrame( fallFrames[ character.getHeading() ].first,
+                                                fallFrames[ character.getHeading() ].second );
 
                 speedTimer->go() ;
         }
@@ -343,10 +357,14 @@ void PlayerControlled::toJumpOrTeleport ()
 {
         ::AvatarItem & character = dynamic_cast< ::AvatarItem & >( getItem () );
 
-        character.canAdvanceTo( 0, 0, -1 ); // is there a device underneath the character
-        setCurrentActivity( character.getMediator()->collisionWithBehavingAs( "behavior of teletransport" ) != nilPointer
+        // is there a device underneath the character
+        character.canAdvanceTo( 0, 0, -1 );
+        Activity jumpOrTeleport =
+                        ( character.getMediator()->collisionWithBehavingAs( "behavior of teletransport" ) != nilPointer )
                                         ? activities::Activity::BeginTeletransportation
-                                        : activities::Activity::Jumping );
+                                        : activities::Activity::Jumping ;
+
+        setCurrentActivity( jumpOrTeleport, Motion2D::rest() );
 }
 
 void PlayerControlled::jump ()
@@ -357,28 +375,28 @@ void PlayerControlled::jump ()
         {
                 if ( this->jumpPhase < 0 )
                 {
-                        this->highJump = false ;
-
                         // look for an item below
                         character.canAdvanceTo( 0, 0, -1 );
 
                         bool onASpringStool = ( character.getMediator()->collisionWithBehavingAs( "behavior of spring stool" ) != nilPointer );
-                        this->highJump = onASpringStool || ( character.isHeels() && character.getHighJumps() > 0 ) ;
+                        bool willJumpHigher = ( character.isHeels() && character.howManyBonusBigJumps() > 0 ) ;
 
-                        if ( this->highJump ) {
-                                if ( character.isHeels () )
-                                        character.decrementBonusHighJumps () ;
-
-                                SoundManager::getInstance().play( character.getOriginalKind(), "rebound" );
+                        if ( onASpringStool )
+                                SoundManager::getInstance().play( "spring-stool", "bounce" );
+                        else
+                        if ( willJumpHigher ) {
+                                SoundManager::getInstance().play( "heels", "bigjump" );
+                                character.decrementBonusBigJumps () ;
                         }
 
                         this->jumpPhase = 0 ;
+                        this->bigJump = onASpringStool || willJumpHigher ;
                 }
 
                 // is it time to jump
-                if ( speedTimer->getValue() > character.getSpeed() )
+                if ( speedTimer->get() > character.getSpeed() )
                 {
-                        activities::Jumping::getInstance().jump( *this, this->jumpPhase, this->highJump ? this->highJumpVector : this->jumpVector );
+                        activities::Jumping::getInstance().jump( *this, this->jumpPhase, this->bigJump ? this->bigJumpVector : this->jumpVector );
 
                         // to the next phase of jump
                         ++ this->jumpPhase ;
@@ -439,7 +457,7 @@ void PlayerControlled::exitTeletransport ()
         // back to the original appearance of character
         character.metamorphInto( character.getOriginalKind(), "end teletransportation" );
 
-        setCurrentActivity( activities::Activity::Waiting );
+        beWaiting() ;
 }
 
 void PlayerControlled::collideWithALethalItem ()
@@ -455,9 +473,9 @@ void PlayerControlled::collideWithALethalItem ()
                                 character.metamorphInto( "bubbles", "met something lethal" );
 
                                 this->isLosingLife = true ;
-                                setCurrentActivity( activities::Activity::Vanishing );
+                                setCurrentActivity( activities::Activity::Vanishing, Motion2D::rest() );
                         } else
-                                setCurrentActivity( activities::Activity::Waiting );
+                                beWaiting() ;
 
                         break;
 
@@ -510,7 +528,7 @@ void PlayerControlled::useHooter ()
                         // COMMENT THIS AND THE GAME CRASHES WHAHA ///////////
                         donut->setIgnoreCollisions( true );
 
-                        character.getMediator()->getRoom()->addFreeItem( donut );
+                        character.getMediator()->getRoom().addFreeItem( donut );
 
                         character.useDoughnutHorn () ;
 
@@ -541,8 +559,8 @@ void PlayerControlled::takeItem ()
                                 if ( belowItem != nilPointer && belowItem->getBehavior() != nilPointer
                                         && ( belowItem->getBehavior()->getNameOfBehavior() == "behavior of thing able to move by pushing" ||
                                                 belowItem->getBehavior()->getNameOfBehavior() == "behavior of spring stool" )
-                                        && belowItem->getUnsignedWidthX() <= ( mediator->getRoom()->getSizeOfOneTile() * 3 ) >> 2
-                                        && belowItem->getUnsignedWidthY() <= ( mediator->getRoom()->getSizeOfOneTile() * 3 ) >> 2 )
+                                        && belowItem->getUnsignedWidthX() <= ( mediator->getRoom().getSizeOfOneCell() * 3 ) >> 2
+                                        && belowItem->getUnsignedWidthY() <= ( mediator->getRoom().getSizeOfOneCell() * 3 ) >> 2 )
                                 {
                                         if ( belowItem->getX() + belowItem->getY() > whereIsItemToPick ) {
                                                 whereIsItemToPick = belowItem->getX() + belowItem->getY() ;
@@ -559,12 +577,12 @@ void PlayerControlled::takeItem ()
                                 character.putItemInTheBag( itemToTake->getKind (), itemToTake->getBehavior()->getNameOfBehavior () );
                                 GameManager::getInstance().setImageOfItemInBag (PicturePtr( new Picture( itemToTake->getCurrentRawImage() ) ));
 
-                                itemToTake->getBehavior()->setCurrentActivity( activities::Activity::Vanishing );
+                                itemToTake->getBehavior()->setCurrentActivity( activities::Activity::Vanishing, Motion2D::rest() );
 
-                                setCurrentActivity ( // update activity
-                                        ( getCurrentActivity() == activities::Activity::TakeAndJump )
-                                                ? activities::Activity::Jumping
-                                                : activities::Activity::Falling );
+                                Activity jumpOrFall = ( getCurrentActivity() == activities::Activity::TakeAndJump )
+                                                                ? activities::Activity::Jumping
+                                                                : activities::Activity::Falling ;
+                                setCurrentActivity( jumpOrFall, Motion2D::rest() );
 
                                 SoundManager::getInstance().play( character.getOriginalKind(), "take" );
                         }
@@ -573,7 +591,7 @@ void PlayerControlled::takeItem ()
 
         if ( getCurrentActivity() == activities::Activity::TakingItem || getCurrentActivity() == activities::Activity::TakeAndJump )
                 // wait if can’t take
-                setCurrentActivity( activities::Activity::Waiting );
+                beWaiting() ;
                 // moreover, the original game plays a yucky sound for that
 }
 
@@ -590,19 +608,18 @@ void PlayerControlled::dropItem ()
                 {
                         FreeItemPtr freeItem( new FreeItem( * character.getDescriptionOfTakenItem(),
                                                             character.getX(), character.getY(),
-                                                            character.getZ() - Room::LayerHeight,
-                                                            "none" ) );
+                                                            character.getZ() - Room::LayerHeight ) );
                         freeItem->setBehaviorOf( character.getBehaviorOfTakenItem() );
 
-                        character.getMediator()->getRoom()->addFreeItem( freeItem );
+                        character.getMediator()->getRoom().addFreeItem( freeItem );
 
                         GameManager::getInstance().emptyHandbag () ;
                         character.emptyTheBag ();
 
-                        setCurrentActivity ( // update activity
-                                ( getCurrentActivity() == activities::Activity::DropAndJump )
-                                        ? activities::Activity::Jumping
-                                        : activities::Activity::Waiting );
+                        Activity jumpOrWait = ( getCurrentActivity() == activities::Activity::DropAndJump )
+                                                        ? activities::Activity::Jumping
+                                                        : activities::Activity::Waiting ;
+                        setCurrentActivity( jumpOrWait, Motion2D::rest() ) ;
 
                         SoundManager::getInstance().stop( character.getOriginalKind(), "fall" );
                         SoundManager::getInstance().play( character.getOriginalKind(), "drop" );
@@ -615,5 +632,5 @@ void PlayerControlled::dropItem ()
 
         if ( getCurrentActivity() == activities::Activity::DroppingItem || getCurrentActivity() == activities::Activity::DropAndJump )
                 // wait if can’t drop
-                setCurrentActivity( activities::Activity::Waiting );
+                beWaiting() ;
 }

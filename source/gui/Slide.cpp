@@ -11,7 +11,7 @@
 #include "sleep.hpp"
 #include "ospaths.hpp"
 
-#include "MayNotBePossible.hpp"
+#include "UnlikelyToHappenException.hpp"
 
 #include <iostream>
 
@@ -41,8 +41,8 @@ namespace gui
                 Color backgroundColor( /* red */ 0x4e, /* green */ 0xbe, /* blue */ 0xef, /* alpha */ 0xff );
                 Picture * solidColoredBackground = new Picture( 1920, 1440, backgroundColor );
 
-                Picture * leftLensFlare = Picture::loadPicture( ospaths::pathToFile( pathToPictures, "background-left-difference.png" ) );
-                Picture * rightLensFlare = Picture::loadPicture( ospaths::pathToFile( pathToPictures, "background-right-difference.png" ) );
+                Picture * leftLensFlare = new Picture( pathToPictures, "background-left-difference.png" );
+                Picture * rightLensFlare = new Picture( pathToPictures, "background-right-difference.png" );
 
                 if ( leftLensFlare != nilPointer && rightLensFlare != nilPointer ) {
                         Picture * colorPlusLeft = Picture::summation( *solidColoredBackground, *leftLensFlare );
@@ -55,15 +55,13 @@ namespace gui
                 if ( leftLensFlare != nilPointer ) delete leftLensFlare ;
                 if ( rightLensFlare != nilPointer ) delete rightLensFlare ;
         } else
-                Slide::backgroundPicture = Picture::loadPicture( ospaths::pathToFile( pathToPictures, "background.png" ) );
+                Slide::backgroundPicture = new Picture( pathToPictures, "background.png" );
 
         if ( Slide::backgroundPicture == nilPointer )
         {       // don't crash, just present the red one like in the original game
                 Slide::backgroundPicture = new Picture( GamePreferences::getScreenWidth(), GamePreferences::getScreenHeight(), Color::byName( "red" ) ) ;
                 std::cout << "there’s no \"background.png\" but I made the red background for you dear" << std::endl ;
         }
-
-        Slide::backgroundPicture->setName( "the background for user interface slides" );
 }
 
 /* static */ void Slide::toBlackBackground ()
@@ -78,7 +76,6 @@ namespace gui
         }
 
         Slide::backgroundPicture = new Picture( GamePreferences::getScreenWidth(), GamePreferences::getScreenHeight(), Color::blackColor() ) ;
-        Slide::backgroundPicture->setName( "the black background for user interface slides" );
 }
 
 Slide::Slide() :
@@ -138,7 +135,7 @@ void Slide::refresh ()
 
         if ( Slide::backgroundPicture == nilPointer )
                 // it's impossible
-                throw MayNotBePossible( "Slide::backgroundPicture is nil after Slide::refreshBackground()" ) ;
+                throw UnlikelyToHappenException( "Slide::backgroundPicture is nil after Slide::refreshBackground()" ) ;
 
         if ( Slide::scaledBackgroundPicture == nilPointer )
         {
@@ -216,7 +213,7 @@ void Slide::refresh ()
         }
 
         if ( Slide::scaledBackgroundPicture == nilPointer )
-                throw MayNotBePossible( "Slide::scaledBackgroundPicture is nil at the end of Slide::refresh()" ) ;
+                throw UnlikelyToHappenException( "Slide::scaledBackgroundPicture is nil at the end of Slide::refresh()" ) ;
 }
 
 /* static */
@@ -318,7 +315,7 @@ void Slide::scrollHorizontally( const Slide & oldSlide, const Slide & newSlide, 
                         allegro::bitBlit( newPicture.getAllegroPict(), buffer.getAllegroPict(),
                                                 newPicture.getWidth() - x, 0, 0, 0, x, GamePreferences::getScreenHeight() );
 
-                if ( drawTimer->getValue() > 0.02 ) // every 20 milliseconds, that’s 1/50 of a second
+                if ( drawTimer->get() > 0.02 ) // every 20 milliseconds, that’s 1/50 of a second
                 {
                         allegro::bitBlit( buffer.getAllegroPict(), allegro::Pict::theScreen() );
                         allegro::update ();
@@ -353,7 +350,7 @@ void Slide::wipeHorizontally( const Slide & oldSlide, const Slide & newSlide, bo
                         allegro::bitBlit( newPicture.getAllegroPict(), buffer.getAllegroPict(),
                                                 0, 0, 0, 0, x, GamePreferences::getScreenHeight() );
 
-                if ( drawTimer->getValue() > 0.02 ) // every 20 milliseconds, that’s 1/50 of a second
+                if ( drawTimer->get() > 0.02 ) // every 20 milliseconds, that’s 1/50 of a second
                 {
                         allegro::bitBlit( buffer.getAllegroPict(), allegro::Pict::theScreen() );
                         allegro::update ();
@@ -394,7 +391,7 @@ void Slide::barWipeHorizontally( const Slide & oldSlide, const Slide & newSlide,
                                                         pieceX, 0, pieceX, 0, x, GamePreferences::getScreenHeight() );
                 }
 
-                if ( drawTimer->getValue() > 0.02 ) // every 20 milliseconds, that’s 1/50 of a second
+                if ( drawTimer->get() > 0.02 ) // every 20 milliseconds, that’s 1/50 of a second
                 {
                         allegro::bitBlit( buffer.getAllegroPict(), allegro::Pict::theScreen() );
                         allegro::update ();
@@ -453,7 +450,7 @@ void Slide::randomPixelFade( bool fadeIn, const Slide & slide, const Color & col
                         if ( yet % chunk == 0 ) // after painting a chunk
                                 somn::milliSleep( 1 ); // wait a millisecond
 
-                        if ( drawTimer->getValue() > 0.02 ) // every 20 milliseconds, that’s 1/50 of a second
+                        if ( drawTimer->get() > 0.02 ) // every 20 milliseconds, that’s 1/50 of a second
                         {
                                 allegro::bitBlit( buffer.getAllegroPict(), allegro::Pict::theScreen() );
                                 allegro::update ();

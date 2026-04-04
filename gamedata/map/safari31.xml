@@ -1,6 +1,6 @@
 <room scenery="safari">
-    <xTiles>10</xTiles>
-    <yTiles>8</yTiles>
+    <cells-x>10</cells-x>
+    <cells-y>8</cells-y>
     <color>green</color>
     <floorKind>mortal</floorKind>
     <walls>
@@ -212,7 +212,7 @@
             <class>freeitem</class>
         </item>
         <item x="2" y="1" z="1">
-            <kind>charles-robot</kind>
+            <kind>charles-dalek</kind>
             <orientation>south</orientation>
             <behavior>behavior of remotely controlled one</behavior>
             <class>freeitem</class>
@@ -244,7 +244,6 @@
         </item>
         <item x="9" y="3" z="-1">
             <kind>safari-door-south</kind>
-            <where>south</where>
             <class>door</class>
         </item>
     </items>

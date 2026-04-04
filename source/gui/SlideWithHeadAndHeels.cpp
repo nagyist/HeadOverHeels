@@ -27,13 +27,12 @@ SlideWithHeadAndHeels::SlideWithHeadAndHeels( )
 
 SlideWithHeadAndHeels::~SlideWithHeadAndHeels( )
 {
-        if ( pictureOfHead != nilPointer && ! pictureOfHead->isOnSomeSlide() ) {
-                delete pictureOfHead ;
+        if ( this->pictureOfHead != nilPointer ) {
+                delete this->pictureOfHead ;
                 this->pictureOfHead = nilPointer ;
         }
-
-        if ( pictureOfHeels != nilPointer && ! pictureOfHeels->isOnSomeSlide() ) {
-                delete pictureOfHeels ;
+        if ( this->pictureOfHeels != nilPointer ) {
+                delete this->pictureOfHeels ;
                 this->pictureOfHeels = nilPointer ;
         }
 }
@@ -81,7 +80,7 @@ void SlideWithHeadAndHeels::placeHeadAndHeels( bool picturesToo, bool copyrights
         if ( copyrightsToo )
         {
                 Label* Jorge = new Label( "{ 2009 Jorge Rodríguez Santos", new Font( "orange" ) );
-                Label* Douglas = new Label( "{ 2025 Douglas Mencken", new Font( "yellow" ) );
+                Label* Douglas = new Label( "{ 2026 Douglas Mencken", new Font( "yellow" ) );
 
                 const unsigned int screenHeight = GamePreferences::getScreenHeight();
                 const int leading = 28;
@@ -104,7 +103,7 @@ void SlideWithHeadAndHeels::addPictureOfHeadAt ( int x, int y )
                 const std::string & pathToPictures = ospaths::sharePath() + GameManager::getInstance().getChosenGraphicsSet() ;
                 this->pictureOfHead = new AnimatedPictureWidget(
                                                 x, y,
-                                                Picture::loadAnimation( ospaths::pathToFile( pathToPictures, "head.gif" ) ),
+                                                Picture::loadAnimation( pathToPictures, "head.gif" ),
                                                 delayBetweenFrames,
                                                 "animated Head" );
         } else
@@ -119,7 +118,7 @@ void SlideWithHeadAndHeels::addPictureOfHeelsAt ( int x, int y )
                 const std::string & pathToPictures = ospaths::sharePath() + GameManager::getInstance().getChosenGraphicsSet() ;
                 this->pictureOfHeels = new AnimatedPictureWidget(
                                                 x, y,
-                                                Picture::loadAnimation( ospaths::pathToFile( pathToPictures, "heels.gif" ) ),
+                                                Picture::loadAnimation( pathToPictures, "heels.gif" ),
                                                 delayBetweenFrames,
                                                 "animated Heels" );
         } else

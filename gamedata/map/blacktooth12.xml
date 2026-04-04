@@ -1,6 +1,6 @@
 <room scenery="blacktooth">
-    <xTiles>10</xTiles>
-    <yTiles>2</yTiles>
+    <cells-x>10</cells-x>
+    <cells-y>2</cells-y>
     <color>magenta</color>
     <floorKind>mortal</floorKind>
     <walls>
@@ -64,7 +64,7 @@
         </item>
         <item x="4" y="0" z="3">
             <kind>brick2</kind>
-            <behavior>behavior of disappearance on jump into</behavior>
+            <behavior>vanishing when some free dude is above</behavior>
             <class>griditem</class>
         </item>
         <item x="8" y="0" z="3">
@@ -101,7 +101,7 @@
         </item>
         <item x="4" y="1" z="3">
             <kind>brick2</kind>
-            <behavior>behavior of disappearance on jump into</behavior>
+            <behavior>vanishing when some free dude is above</behavior>
             <class>griditem</class>
         </item>
         <item x="8" y="1" z="3">
@@ -119,7 +119,6 @@
         </item>
         <item x="9" y="0" z="-1">
             <kind>blacktooth-door-south</kind>
-            <where>south</where>
             <class>door</class>
         </item>
     </items>

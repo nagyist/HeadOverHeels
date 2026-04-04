@@ -12,7 +12,8 @@
 #include "CreateLanguageMenu.hpp"
 #include "PresentTheMainMenu.hpp"
 
-#include "MayNotBePossible.hpp"
+#include "UnlikelyToHappenException.hpp"
+#include "NoSuchSlideException.hpp"
 
 #include "ospaths.hpp"
 #include "sleep.hpp"
@@ -73,7 +74,7 @@ GuiManager& GuiManager::getInstance ()
         return *instance ;
 }
 
-void GuiManager::firstMenu ()
+void GuiManager::theVeryFirstMenu ()
 {
         // if the language isn’t set, show the menu of languages, or the main menu otherwise
         Action * firstMenu = this->chosenLanguage.empty() ? static_cast< Action * >( new CreateLanguageMenu() )
@@ -81,7 +82,7 @@ void GuiManager::firstMenu ()
         if ( firstMenu != nilPointer )
                 firstMenu->doIt ();
         else
-                throw MayNotBePossible( "can't create the first menu" );
+                throw UnlikelyToHappenException( "can't create the first menu" );
 
         loop() ;
 
@@ -101,7 +102,12 @@ void GuiManager::loop ()
                                 if ( allegro::areKeypushesWaiting() )
                                         this->activeSlide->handleKey( allegro::nextKey() );
                         }
-                        else throw MayNotBePossible( "there’s no active slide" ) ;
+                        else if ( countSlides() == 1 ) {
+                                // the first slide becomes active
+                                std::map< std::string, Slide * >::iterator firstSlide = this->slides.begin () ;
+                                setActiveSlide( firstSlide->second );
+                        }
+                        else throw UnlikelyToHappenException( "there’s no active slide" ) ;
                 }
 
                 // no te comas la CPU
@@ -119,8 +125,8 @@ void GuiManager::changeSlide( Slide * newSlide, bool dive )
 
         Slide * oldSlide = getActiveSlide () ;
 
-        // show transition effect between slides
-        if ( oldSlide != nilPointer ) {
+        // show a transition effect between slides
+        if ( oldSlide != nilPointer && countSlides() > 1 ) {
                 if ( ! oldSlide->isTransitionFromThisSlideOff() && ! newSlide->isTransitionToThisSlideOff() )
                         Slide::barWipeHorizontally( *oldSlide, *newSlide, dive );
         } else
@@ -133,14 +139,14 @@ void GuiManager::changeSlide( Slide * newSlide, bool dive )
         redraw() ;
 }
 
-void GuiManager::changeSlide( const std::string & forAction, bool dive )
+void GuiManager::changeToSlideFor( const std::string & forAction, bool dive )
 {
         std::map< std::string, Slide * >::const_iterator inewslide = this->slides.find( forAction );
         if ( inewslide != this->slides.end () && inewslide->second != nilPointer )
                 changeSlide( inewslide->second, dive );
         else {
                 std::cerr << "there’s no slide for action " << forAction << ", please create it before use" << std::endl ;
-                throw MayNotBePossible( "the slide for action " + forAction + " is absent" ) ;
+                throw NoSuchSlideException( "the slide for action " + forAction + " is absent" ) ;
         }
 }
 
@@ -157,7 +163,7 @@ void GuiManager::setActiveSlide ( Slide * newSlide )
         if ( newSlide != nilPointer ) {
                 std::cout << "( activating a slide that is not in the map of all slides )" << std::endl ;
                 this->activeSlide = newSlide ;
-                IF_DEBUG( throw MayNotBePossible( "activating a slide that is not in the map of all slides" ) )
+                IF_DEBUG( throw UnlikelyToHappenException( "activating a slide that is not in the map of all slides" ) )
         }
 }
 
@@ -173,7 +179,7 @@ Slide & GuiManager::findOrCreateSlideForAction ( const std::string & nameOfActio
 
                 Slide * newSlide = new Slide() ;
                 if ( newSlide == nilPointer )
-                        throw MayNotBePossible( "can't make a slide for action " + nameOfAction ) ;
+                        throw UnlikelyToHappenException( "can't make a slide for action " + nameOfAction ) ;
 
                 this->slides[ nameOfAction ] = newSlide ;
         }
@@ -188,7 +194,7 @@ SlideWithHeadAndHeels & GuiManager::findOrCreateSlideWithHeadAndHeelsForAction (
 
                 SlideWithHeadAndHeels * newSlide = new SlideWithHeadAndHeels() ;
                 if ( newSlide == nilPointer )
-                        throw MayNotBePossible( "can't make a slide for action " + nameOfAction ) ;
+                        throw UnlikelyToHappenException( "can't make a slide for action " + nameOfAction ) ;
 
                 this->slides[ nameOfAction ] = newSlide ;
         }

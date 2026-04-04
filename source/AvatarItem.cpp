@@ -50,7 +50,7 @@ AvatarItem::AvatarItem( const AvatarItem & toCopy )
 {
         assert( getBehavior() != nilPointer );
 
-        switch ( Way( this->wayOfEntry ).getIntegerOfWay () )
+        switch ( Way( this->wayOfEntry ).toInteger() )
         {
                 case Way::North:
                 case Way::Northeast:
@@ -78,15 +78,11 @@ AvatarItem::AvatarItem( const AvatarItem & toCopy )
 
                 case Way::ByTeleport:
                 case Way::ByTeleportToo:
-                        getBehavior()->setCurrentActivity( activities::Activity::EndTeletransportation );
+                        getBehavior()->setCurrentActivity( activities::Activity::EndTeletransportation, Motion2D::rest() );
                         break;
 
-                /* case Way::Above: // will fall without this anyhow
-                        getBehavior()->setCurrentActivity( activities::Activity::Falling );
-                        break; */
-
                 default:
-                        getBehavior()->setCurrentActivity( activities::Activity::Waiting );
+                        getBehavior()->beWaiting() ;
                         break;
         }
 }
@@ -105,7 +101,7 @@ void AvatarItem::setWayOfExit ( const std::string & way )
 
         this->wayOfExit = way ;
 
-        switch ( Way( way ).getIntegerOfWay () )
+        switch ( Way( way ).toInteger() )
         {
                 case Way::North:
                 case Way::South:
@@ -143,10 +139,9 @@ bool AvatarItem::addToPosition( int x, int y, int z )
 {
         // inactive character automoves when they both enter the same room
         // and couldn’t go out the door with the parent FreeItem’s addToPosition method
-        const activities::Activity & activity = getBehavior()->getCurrentActivity() ;
-        bool autowalksThruDoor = ( activity == activities::Activity::Automoving );
+        bool autowalksThruDoor = ( getBehavior()->getCurrentActivity() == activities::Activity::Automoving );
 
-        ////// can’t get what’s wrong with falling down near a door as uncontrolled FreeItem
+        ////// and what’s wrong with falling down near a door as uncontrolled FreeItem ?
         //////bool fallsUnderDoor = ( x == 0 && y == 0 && z < 0 && this->isUnderSomeDoor () );
 
         if ( ! this->isActiveCharacter() && ! autowalksThruDoor /* && ! fallsUnderDoor */ )
@@ -233,23 +228,23 @@ bool AvatarItem::addToPosition( int x, int y, int z )
 
         // look for a collision with a wall
 
-        if ( getX() < getMediator()->getRoom()->getLimitAt( "north" )
+        if ( getX() < getMediator()->getRoom().getLimitAt( "north" )
                         && isNotUnderDoorAt( "north" ) && isNotUnderDoorAt( "northeast" ) && isNotUnderDoorAt( "northwest" ) )
         {
                 getMediator()->addCollisionWith( "some segment of the north wall" );
         }
-        else if ( getX() + getWidthX() > getMediator()->getRoom()->getLimitAt( "south" )
+        else if ( getX() + getWidthX() > getMediator()->getRoom().getLimitAt( "south" )
                         && isNotUnderDoorAt( "south" ) && isNotUnderDoorAt( "southeast" ) && isNotUnderDoorAt( "southwest" ) )
         {
                 getMediator()->addCollisionWith( "some segment of the south wall" );
         }
 
-        if ( getY() - getWidthY() + 1 < getMediator()->getRoom()->getLimitAt( "east" )
+        if ( getY() - getWidthY() + 1 < getMediator()->getRoom().getLimitAt( "east" )
                         && isNotUnderDoorAt( "east" ) && isNotUnderDoorAt( "eastnorth" ) && isNotUnderDoorAt( "eastsouth" ) )
         {
                 getMediator()->addCollisionWith( "some segment of the east wall" );
         }
-        else if ( getY() >= getMediator()->getRoom()->getLimitAt( "west" )
+        else if ( getY() >= getMediator()->getRoom().getLimitAt( "west" )
                         && isNotUnderDoorAt( "west" ) && isNotUnderDoorAt( "westnorth" ) && isNotUnderDoorAt( "westsouth" ) )
         {
                 getMediator()->addCollisionWith( "some segment of the west wall" );
@@ -287,12 +282,12 @@ bool AvatarItem::addToPosition( int x, int y, int z )
                                 setWantMaskTrue();
 
                                 // mark to mask the free items whose images overlap with the character’s image
-                                getMediator()->wantToMaskWithFreeItemImageAt( *this, imageOffsetXBefore, imageOffsetYBefore );
-                                getMediator()->wantToMaskWithFreeItem( *this );
+                                getMediator()->wantMaskingWithFreeItemImageAt( *this, imageOffsetXBefore, imageOffsetYBefore );
+                                getMediator()->wantMaskingWithFreeItem( *this );
 
                                 // reshade other items
-                                getMediator()->wantShadowFromFreeItemAt( *this, xBefore, yBefore, zBefore );
-                                getMediator()->wantShadowFromFreeItem( *this );
+                                getMediator()->castShadowFromFreeItemAt( *this, xBefore, yBefore, zBefore );
+                                getMediator()->castShadowFromFreeItem( *this );
 
                                 // re~sort
                                 getMediator()->markToSortFreeItems ();
@@ -312,14 +307,14 @@ bool AvatarItem::addToPosition( int x, int y, int z )
 
 bool AvatarItem::isWalkingThroughDoorAt( const std::string & where )
 {
-        Door* door = getMediator()->getRoom()->getDoorOn( where );
+        Door* door = getMediator()->getRoom().getDoorOn( where );
         if ( door == nilPointer ) return false ;
 
         bool walksThruDoor = false ;
 
-        const unsigned int oneTile = getMediator()->getRoom()->getSizeOfOneTile() ;
+        const unsigned int oneCell = getMediator()->getRoom().getSizeOfOneCell() ;
 
-        switch ( Way( where ).getIntegerOfWay () )
+        switch ( Way( where ).toInteger() )
         {
                 case Way::North:
                         walksThruDoor = ( getX() < 0 );
@@ -327,17 +322,17 @@ bool AvatarItem::isWalkingThroughDoorAt( const std::string & where )
 
                 case Way::Northeast:
                 case Way::Northwest:
-                        walksThruDoor = ( getX() < getMediator()->getRoom()->getLimitAt( where )
+                        walksThruDoor = ( getX() < getMediator()->getRoom().getLimitAt( where )
                                                 && door->isUnderDoor( *this ) );
                         break;
 
                 case Way::South:
-                        walksThruDoor = ( getX() + getWidthX() > static_cast< int >( getMediator()->getRoom()->getTilesOnX() * oneTile ) );
+                        walksThruDoor = ( getX() + getWidthX() > static_cast< int >( getMediator()->getRoom().getCellsAlongX() * oneCell ) );
                         break;
 
                 case Way::Southeast:
                 case Way::Southwest:
-                        walksThruDoor = ( getX() + getWidthX() > getMediator()->getRoom()->getLimitAt( where )
+                        walksThruDoor = ( getX() + getWidthX() > getMediator()->getRoom().getLimitAt( where )
                                                 && door->isUnderDoor( *this ) );
                         break;
 
@@ -347,17 +342,17 @@ bool AvatarItem::isWalkingThroughDoorAt( const std::string & where )
 
                 case Way::Eastnorth:
                 case Way::Eastsouth:
-                        walksThruDoor = ( getY() - getWidthY() + 1 < getMediator()->getRoom()->getLimitAt( where )
+                        walksThruDoor = ( getY() - getWidthY() + 1 < getMediator()->getRoom().getLimitAt( where )
                                                 && door->isUnderDoor( *this ) );
                         break;
 
                 case Way::West:
-                        walksThruDoor = ( getY() >= static_cast< int >( getMediator()->getRoom()->getTilesOnY() * oneTile ) );
+                        walksThruDoor = ( getY() >= static_cast< int >( getMediator()->getRoom().getCellsAlongY() * oneCell ) );
                         break;
 
                 case Way::Westnorth:
                 case Way::Westsouth:
-                        walksThruDoor = ( getY() + getWidthY() > getMediator()->getRoom()->getLimitAt( where )
+                        walksThruDoor = ( getY() + getWidthY() > getMediator()->getRoom().getLimitAt( where )
                                                 && door->isUnderDoor( *this ) );
                         break;
 
@@ -382,10 +377,8 @@ void AvatarItem::wait ()
         if ( activity != activities::Activity::BeginTeletransportation && activity != activities::Activity::EndTeletransportation
                         && activity != activities::Activity::MetLethalItem && activity != activities::Activity::Vanishing )
         {
-                // set waiting frame by angular orientation
-                changeFrame( firstFrame () );
-
-                getBehavior()->setCurrentActivity( activities::Activity::Waiting );
+                resetAnimation() ;
+                getBehavior()->beWaiting() ;
         }
 }
 
@@ -410,12 +403,13 @@ void AvatarItem::addLives( unsigned char lives )
 void AvatarItem::loseLife ()
 {
         GameManager::getInstance().loseLifeAndContinue( getOriginalKind() // the current kind is "bubbles"
-                                                        , getMediator()->getRoom()->getNameOfRoomDescriptionFile() );
+                                                        , getMediator()->getRoom().getNameOfRoomDescriptionFile() );
 }
 
 void AvatarItem::takeMagicTool( const std::string & tool )
 {
-        GameManager::getInstance().getGameInfo().takeMagicTool( tool );
+        if ( ! hasTool( tool ) )
+                GameManager::getInstance().getGameInfo().takeMagicTool( tool );
 }
 
 unsigned short AvatarItem::getDonuts () const
@@ -433,7 +427,7 @@ void AvatarItem::useDoughnutHorn ()
         GameManager::getInstance().getGameInfo ().consumeOneDoughnut () ;
 }
 
-unsigned short AvatarItem::getQuickSteps () const
+unsigned short AvatarItem::howManyBonusQuickSteps () const
 {
         return GameManager::getInstance().getGameInfo ().getBonusQuickSteps () ;
 }
@@ -444,32 +438,32 @@ void AvatarItem::activateBonusQuickSteps ()
         {
                 GameInfo & gameInfo = GameManager::getInstance().getGameInfo () ;
 
-                static const unsigned short bonusHighSpeedSteps = 99 ;
-                gameInfo.addQuickStepsByName( this->getOriginalKind(), bonusHighSpeedSteps );
+                static const unsigned short bonusQuickSteps = 99 ;
+                gameInfo.addBonusQuickStepsByName( this->getOriginalKind(), bonusQuickSteps );
         }
 }
 
 void AvatarItem::decrementBonusQuickSteps ()
 {
-        GameManager::getInstance().getGameInfo().decrementQuickStepsByName( this->getOriginalKind() );
+        GameManager::getInstance().getGameInfo().decrementBonusQuickStepsByName( this->getOriginalKind() );
 }
 
-unsigned short AvatarItem::getHighJumps () const
+unsigned short AvatarItem::howManyBonusBigJumps () const
 {
-        return GameManager::getInstance().getGameInfo ().getBonusHighJumps () ;
+        return GameManager::getInstance().getGameInfo ().getBonusBigJumps () ;
 }
 
-void AvatarItem::addBonusHighJumps( unsigned char howMany )
+void AvatarItem::addBonusBigJumps( unsigned char howMany )
 {
         if ( getOriginalKind() == "heels" )
         {
-                GameManager::getInstance().getGameInfo().addHighJumpsByName( this->getOriginalKind(), howMany );
+                GameManager::getInstance().getGameInfo().addBonusBigJumpsByName( this->getOriginalKind(), howMany );
         }
 }
 
-void AvatarItem::decrementBonusHighJumps ()
+void AvatarItem::decrementBonusBigJumps ()
 {
-        GameManager::getInstance().getGameInfo().decrementHighJumpsByName( this->getOriginalKind() );
+        GameManager::getInstance().getGameInfo().decrementBonusBigJumpsByName( this->getOriginalKind() );
 }
 
 short AvatarItem::getShieldPoints () const
@@ -489,7 +483,7 @@ void AvatarItem::activateShield ()
 
 void AvatarItem::liberateCurrentPlanet ()
 {
-        const std::string & scenery = getMediator()->getRoom()->getScenery ();
+        const std::string & scenery = getMediator()->getRoom().getScenery ();
 
         if ( scenery == "jail" || scenery == "blacktooth" || scenery == "market" )
         {
@@ -527,14 +521,14 @@ void AvatarItem::emptyTheBag ()
 
 void AvatarItem::saveGame ()
 {
-        GameManager::getInstance().eatFish( *this, getMediator()->getRoom()->getNameOfRoomDescriptionFile() );
+        GameManager::getInstance().eatFish( *this, getMediator()->getRoom().getNameOfRoomDescriptionFile() );
 }
 
-void AvatarItem::metamorphInto( const std::string & newKind, const std::string & initiatedBy )
+void AvatarItem::metamorphInto( const std::string & newKind, const std::string & causedBy )
 {
         // when the composite character morphs into bubbles, it’s actually double bubbles
         bool doubleBubbles = ( isHeadOverHeels() && newKind == "bubbles" );
-        DescribedItem::metamorphInto( doubleBubbles ? "double-bubbles" : newKind, initiatedBy );
+        FreeItem::metamorphInto( doubleBubbles ? "double-bubbles" : newKind, causedBy );
 }
 
 bool AvatarItem::hasTool( const std::string & tool ) const
@@ -555,14 +549,14 @@ bool AvatarItem::hasTool( const std::string & tool ) const
 
 bool AvatarItem::isNotUnderDoorAt( const std::string & where )
 {
-        Door* door = getMediator()->getRoom()->getDoorOn( where );
+        Door* door = getMediator()->getRoom().getDoorOn( where );
 
         return ( door == nilPointer || ! door->isUnderDoor( *this ) );
 }
 
 /*** bool AvatarItem::isUnderSomeDoor ()
 {
-        const std::map < std::string, Door* > & doors = getMediator()->getRoom()->getDoors();
+        const std::map < std::string, Door* > & doors = getMediator()->getRoom().getDoors();
 
         for ( std::map < std::string, Door* >::const_iterator iter = doors.begin () ; iter != doors.end (); ++ iter )
         {

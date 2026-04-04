@@ -1,6 +1,6 @@
 <room scenery="egyptus">
-    <xTiles>7</xTiles>
-    <yTiles>8</yTiles>
+    <cells-x>7</cells-x>
+    <cells-y>8</cells-y>
     <color>white</color>
     <floorKind>plain</floorKind>
     <walls>
@@ -71,13 +71,12 @@
             <class>freeitem</class>
         </item>
         <item x="3" y="7" z="0">
-            <kind>bubble-robot</kind>
+            <kind>bubbles-dalek</kind>
             <behavior>behavior of random patroling in eight directions</behavior>
             <class>freeitem</class>
         </item>
         <item x="6" y="3" z="-1">
             <kind>egyptus-door-south</kind>
-            <where>south</where>
             <class>door</class>
         </item>
     </items>

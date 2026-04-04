@@ -1,6 +1,6 @@
 <room scenery="safari">
-    <xTiles>9</xTiles>
-    <yTiles>8</yTiles>
+    <cells-x>9</cells-x>
+    <cells-y>8</cells-y>
     <color>yellow</color>
     <floorKind>plain</floorKind>
     <walls>
@@ -80,7 +80,7 @@
         </item>
         <item x="6" y="0" z="3">
             <kind>brick2</kind>
-            <behavior>behavior of disappearance on jump into</behavior>
+            <behavior>vanishing when some free dude is above</behavior>
             <class>griditem</class>
         </item>
         <item x="7" y="0" z="4">
@@ -114,7 +114,6 @@
         </item>
         <item x="8" y="3" z="-1">
             <kind>safari-door-south</kind>
-            <where>south</where>
             <class>door</class>
         </item>
     </items>

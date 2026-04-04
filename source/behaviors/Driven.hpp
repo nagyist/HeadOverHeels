@@ -1,6 +1,6 @@
 // The free and open source remake of Head over Heels
 //
-// Copyright © 2025 Douglas Mencken dougmencken@gmail.com
+// Copyright © 2026 Douglas Mencken dougmencken@gmail.com
 // Copyright © 2008 Jorge Rodríguez Santos
 // Original game by Jon Ritman and Bernie Drummond
 //
@@ -13,6 +13,8 @@
 
 #include "Behavior.hpp"
 #include "Timer.hpp"
+
+#include <string>
 
 class FreeItem ;
 
@@ -37,7 +39,7 @@ public:
 
 private:
 
-        bool moving ;
+        std::string whereGoing ;
 
         // timer for the motion speed
         autouniqueptr < Timer > speedTimer ;

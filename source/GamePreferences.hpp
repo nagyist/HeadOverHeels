@@ -64,8 +64,10 @@ public:
 
         /* constants */
 
-        static const unsigned int  Smallest_Screen_Width = 640 ;
-        static const unsigned int Smallest_Screen_Height = 480 ;
+        static const unsigned int  Smallest_Screen_Width = 1920 ;
+        static const unsigned int Smallest_Screen_Height = 1080 ;
+        //static const unsigned int  Smallest_Screen_Width = 640 ;
+        //static const unsigned int Smallest_Screen_Height = 480 ;
 
         static const unsigned int   Default_Screen_Width = Smallest_Screen_Width ;
         static const unsigned int  Default_Screen_Height = Smallest_Screen_Height ;

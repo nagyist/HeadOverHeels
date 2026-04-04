@@ -73,7 +73,7 @@ public :
         /** Position along X in free units (cannot be changed)
          */
         virtual int getX () const {  return getCellX() * getWidthX() ;  }  // the widths of a grid item are equal to the size of a single room’s tile
-        virtual void setX ( int newX ) {  /* do nothing here */  }
+        virtual void setX ( int /* newX */ ) {  /* do nothing here */  }
 
         /**
          * Position along Y of the room’s grid cell where this item is placed
@@ -83,7 +83,7 @@ public :
         /** Position along Y in free units (cannot be changed)
          */
         virtual int getY () const {  return ( getCellY() + 1 ) * getWidthY() - 1 ;  }
-        virtual void setY ( int newY ) {  /* don’t do anything here */  }
+        virtual void setY ( int /* newY */ ) {  /* don't do anything here */  }
 
         /** Position along Z in free units
          */

@@ -69,8 +69,8 @@ public:
                 return isDoubleHeight() ? ( letterHeight << 1 ) : letterHeight ;
         }
 
-        unsigned int getWidthOfLetter( const std::string & letter ) const  {  return /* the font is monospaced */ getWidthOfLetter() ;  }
-        unsigned int getHeightOfLetter( const std::string & letter ) const {  return /* the font is monospaced */ getHeightOfLetter() ;  }
+        unsigned int getWidthOfLetter( const std::string & /* letter */ ) const  {  return /* the font is monospaced */ getWidthOfLetter() ;  }
+        unsigned int getHeightOfLetter( const std::string & /* letter */ ) const {  return /* the font is monospaced */ getHeightOfLetter() ;  }
 
         // the size of the font image is 272 x 609 pixels, or 16 x 21 letters 17 x 29 pixels each
         static const unsigned int Letters_Per_Line = 16 ;

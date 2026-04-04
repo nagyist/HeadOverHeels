@@ -155,11 +155,12 @@ public:
 #if defined( DEBUG ) && defined( HAVE_EXECINFO_H ) && HAVE_EXECINFO_H
                 fprintf( out, "backtrace\n" );
 
-                // storage for data of backtrace addresses
-                void* addrlist[ howDeep + 1 ];
+                // storage for data of backtrace addresses (max 256 deep)
+                const unsigned int maxDeep = howDeep < 256 ? howDeep : 255;
+                void* addrlist[ 256 ];
 
                 // get addresses of backtrace
-                size_t addrlen = backtrace( addrlist, sizeof( addrlist ) / sizeof( void * ) );
+                size_t addrlen = backtrace( addrlist, maxDeep + 1 );
 
                 if ( addrlen == 0 ) {
                         fprintf( out, "    < empty, possibly broken >\n" );
@@ -172,7 +173,8 @@ public:
                 /* for ( size_t i = 0; i < addrlen; i++ )
                         fprintf( out, "    %s\n", listOfSymbols[ i ] ); */
 
-                std::vector< std::string > symbols [ addrlen ];
+                std::vector< std::vector< std::string > > symbols;
+                symbols.resize( addrlen );
                 std::vector< size_t > columnLengths ;
 
                 size_t columnOfSymbol = 0 ;

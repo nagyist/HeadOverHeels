@@ -94,8 +94,8 @@ bool Font::readLettersFile ()
         unsigned int length = lettersFile.tellg();
         lettersFile.seekg( 0, lettersFile.beg );
 
-        char buffer[ length ];
-        lettersFile.read( buffer, length );
+        std::vector< char > buffer( length );
+        lettersFile.read( buffer.data(), length );
         lettersFile.close ();
 
         for ( unsigned int at = 0 ; at < length ; at ++ )

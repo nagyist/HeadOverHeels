@@ -3,22 +3,26 @@
 [ -d ./m4 ] || mkdir m4
 [ -f ./configure ] || autoreconf -f -i
 
-gccVersion="8.2p"
-
 installPrefix="/game"
+brewDir="/opt/homebrew/Cellar"
 
-pathToCompiler="/Developer/GCC/${gccVersion}/PowerPC/32bit" # ="/usr"
+# M1 Mac libraries (active versions)
+a5path="${brewDir}/allegro/5.2.11.3"
+libogg_path="${brewDir}/libogg/1.3.6"
+libpng_path="${brewDir}/libpng/1.6.56"
+libvorbis_path="${brewDir}/libvorbis/1.3.7"
+tinyxml2_path="${brewDir}/tinyxml2/11.0.0"
+zlib_path="${brewDir}/zlib/1.3.1"
 
-a5path="/opt/allegro-5.0.11"
-a4path="/opt/allegro-4.4.2"
+# Use Apple Clang (M1 native)
+export CC="/usr/bin/clang"
+export CXX="/usr/bin/clang++"
 
-export PATH="$a4path"/bin:$PATH
 
 if [ ! -f source/Makefile ]
 then
-        LDFLAGS="-headerpad_max_install_names -L${a4path}/lib -L${a5path}/lib -L/opt/tinyxml2-10.0.0/lib -L/opt/ogg-vorbis/lib -L/opt/libpng-1.6.43/lib -L/opt/zlib-1.3.1/lib -L${pathToCompiler}/lib" \
-        CPPFLAGS="-I/opt/zlib-1.3.1/include -I/opt/libpng-1.6.43/include -I/opt/tinyxml2-10.0.0/include -I/opt/ogg-vorbis/include -I${a4path}/include -I${a5path}/include" \
-        CC="${pathToCompiler}/bin/gcc" CXX="${pathToCompiler}/bin/g++" \
+        LDFLAGS="-headerpad_max_install_names -L${a5path}/lib -L${libogg_path}/lib -L${libpng_path}/lib -L${libvorbis_path}/lib -L${tinyxml2_path}/lib -L${zlib_path}/lib" \
+        CPPFLAGS="-I${zlib_path}/include -I${libpng_path}/include -I${libogg_path}/include -I${libvorbis_path}/include -I${tinyxml2_path}/include -I${a5path}/include" \
         ./configure --prefix=${installPrefix} --enable-debug --with-allegro5 # --with-allegro4
 fi
 
@@ -34,8 +38,6 @@ rm -f source/headoverheels
 headoverheelsbin="${installPath}${installPrefix}"/bin/headoverheels
 if [ -f "${headoverheelsbin}" ]
 then
-        install_name_tool -change /usr/lib/libgcc_s.1.dylib "${pathToCompiler}"/lib/libgcc_s.1.dylib "${headoverheelsbin}"
-
         otool -L "${headoverheelsbin}"
 
         games="/Applications/Games"

@@ -38,6 +38,12 @@ public:
 
         Offset2D( const Offset2D & toCopy ) : offsetX( toCopy.offsetX ) , offsetY( toCopy.offsetY ) {}
 
+        Offset2D& operator = ( const Offset2D & toCopy ) {
+                offsetX = toCopy.offsetX ;
+                offsetY = toCopy.offsetY ;
+                return *this ;
+        }
+
         bool operator == ( const Offset2D & toCompare ) const {  return   equals( toCompare ) ;  }
         bool operator != ( const Offset2D & toCompare ) const {  return ! equals( toCompare ) ;  }
 

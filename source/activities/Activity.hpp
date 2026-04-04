@@ -23,6 +23,11 @@ public:
 
         Activity( const Activity & copyMe ) : activity( copyMe.activity ) {}
 
+        Activity& operator = ( const Activity & copyMe ) {
+                activity = copyMe.activity ;
+                return *this ;
+        }
+
         operator unsigned int() const {  return this->activity ;  }
 
 private:

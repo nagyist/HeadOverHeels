@@ -1,0 +1,242 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<language name="Suomi" iso="fi_FI">
+
+  <text alias="new-game">
+    <properties>
+      <string>Uusi peli</string>
+    </properties>
+  </text>
+
+  <text alias="blacktooth-empire">
+    <properties>
+      <string>Blacktoothin Imperiumi</string>
+    </properties>
+  </text>
+
+  <text alias="blacktooth">
+    <properties>
+      <string>Blacktooth</string>
+    </properties>
+  </text>
+
+  <text alias="egyptus">
+    <properties>
+      <string>Egyptus</string>
+    </properties>
+  </text>
+
+  <text alias="penitentiary">
+    <properties>
+      <string>Penitentiary</string>
+    </properties>
+  </text>
+
+  <text alias="byblos">
+    <properties>
+      <string>Byblos</string>
+    </properties>
+  </text>
+
+  <text alias="safari">
+    <properties>
+      <string>Safari</string>
+    </properties>
+  </text>
+
+  <text alias="load-old-game">
+    <properties>
+      <string>Lataa peli</string>
+    </properties>
+  </text>
+
+  <text alias="keys-menu">
+    <properties>
+      <string>Näppäimistö</string>
+    </properties>
+  </text>
+
+  <text alias="movenorth">
+    <properties>
+      <string>Vasen</string>
+    </properties>
+  </text>
+
+  <text alias="movesouth">
+    <properties>
+      <string>Oikea</string>
+    </properties>
+  </text>
+
+  <text alias="moveeast">
+    <properties>
+      <string>Ylös</string>
+    </properties>
+  </text>
+
+  <text alias="movewest">
+    <properties>
+      <string>Alas</string>
+    </properties>
+  </text>
+
+  <text alias="take">
+    <properties>
+      <string>Kanna</string>
+    </properties>
+  </text>
+
+  <text alias="jump">
+    <properties>
+      <string>Hyppy</string>
+    </properties>
+  </text>
+
+  <text alias="doughnut">
+    <properties>
+      <string>Ammu</string>
+    </properties>
+  </text>
+
+  <text alias="takeandjump">
+    <properties>
+      <string>Kanna+Hyppy</string>
+    </properties>
+  </text>
+
+  <text alias="swap">
+    <properties>
+      <string>Vaihto</string>
+    </properties>
+  </text>
+
+  <text alias="pause">
+    <properties>
+      <string>Tauko</string>
+    </properties>
+  </text>
+
+  <text alias="confirm-quit">
+    <properties font="big" color="cyan">
+      <string>Paina Escape lopettaaksesi pelin</string>
+    </properties>
+  </text>
+
+  <text alias="confirm-resume">
+    <properties font="big" color="yellow">
+      <string>Paina jotain muuta näppäintä</string>
+    </properties>
+    <properties font="big" color="yellow">
+      <string>aloittaaksesi uudestaan</string>
+    </properties>
+  </text>
+
+  <text alias="audio-menu">
+    <properties>
+      <string>Äänet</string>
+    </properties>
+  </text>
+
+  <text alias="soundfx">
+    <properties>
+      <string>Ääniefektit</string>
+    </properties>
+  </text>
+
+  <text alias="music">
+    <properties>
+      <string>Musiikki</string>
+    </properties>
+  </text>
+
+  <text alias="show-credits">
+    <properties>
+      <string>Tekijät</string>
+    </properties>
+  </text>
+
+  <text alias="exit-game">
+    <properties>
+      <string>Poistu</string>
+    </properties>
+  </text>
+
+  <text alias="save-game">
+    <properties font="big" color="orange">
+      <string>Reinkarnaatiokala antaa sinulle</string>
+    </properties>
+    <properties font="big" color="orange">
+      <string>mahdollisuuden tallentaa peli</string>
+    </properties>
+    <properties font="big" color="orange">
+      <string>painamalla SPACE</string>
+    </properties>
+  </text>
+
+  <text alias="free-slot">
+    <properties>
+      <string>Saatavissa</string>
+    </properties>
+  </text>
+
+  <text alias="score">
+    <properties>
+      <string>Pisteet</string>
+    </properties>
+  </text>
+
+  <text alias="explored-rooms">
+    <properties>
+      <string>Tutkittu %d huonetta</string>
+    </properties>
+  </text>
+
+  <text alias="liberated-planets">
+    <properties>
+      <string>Vapautettu %d planeettaa</string>
+    </properties>
+  </text>
+
+  <text alias="rooms">
+    <properties>
+      <string>huonetta</string>
+    </properties>
+  </text>
+
+  <text alias="planets">
+    <properties>
+      <string>planeettaa</string>
+    </properties>
+  </text>
+
+  <text alias="dummy">
+    <properties>
+      <string>Tumpelo</string>
+    </properties>
+  </text>
+
+  <text alias="novice">
+    <properties>
+      <string>Aloittelija</string>
+    </properties>
+  </text>
+
+  <text alias="spy">
+    <properties>
+      <string>Vakooja</string>
+    </properties>
+  </text>
+
+  <text alias="master-spy">
+    <properties>
+      <string>Mestarivakooja</string>
+    </properties>
+  </text>
+
+  <text alias="hero">
+    <properties>
+      <string>Sankari</string>
+    </properties>
+  </text>
+
+</language>

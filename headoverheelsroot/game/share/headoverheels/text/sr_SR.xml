@@ -1,0 +1,239 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<language name="Српски" iso="sr_SR">
+
+  <text alias="new-game">
+    <properties>
+      <string>Нова игра</string>
+    </properties>
+  </text>
+
+  <text alias="blacktooth-empire">
+    <properties>
+      <string>Краљевство Блактутих</string>
+    </properties>
+  </text>
+
+  <text alias="blacktooth">
+    <properties>
+      <string>Блактут</string>
+    </properties>
+  </text>
+
+  <text alias="egyptus">
+    <properties>
+      <string>Египтус</string>
+    </properties>
+  </text>
+
+  <text alias="penitentiary">
+    <properties>
+      <string>Казнионица</string>
+    </properties>
+  </text>
+
+  <text alias="byblos">
+    <properties>
+      <string>Библос</string>
+    </properties>
+  </text>
+
+  <text alias="safari">
+    <properties>
+      <string>Сафари</string>
+    </properties>
+  </text>
+
+  <text alias="load-old-game">
+    <properties>
+      <string>Учитај игру</string>
+    </properties>
+  </text>
+
+  <text alias="keys-menu">
+    <properties>
+      <string>Тастатура</string>
+    </properties>
+  </text>
+
+  <text alias="movenorth">
+    <properties>
+      <string>Лево</string>
+    </properties>
+  </text>
+
+  <text alias="movesouth">
+    <properties>
+      <string>Десно</string>
+    </properties>
+  </text>
+
+  <text alias="moveeast">
+    <properties>
+      <string>Горе</string>
+    </properties>
+  </text>
+
+  <text alias="movewest">
+    <properties>
+      <string>Доле</string>
+    </properties>
+  </text>
+
+  <text alias="take">
+    <properties>
+      <string>Носити</string>
+    </properties>
+  </text>
+
+  <text alias="jump">
+    <properties>
+      <string>Скок</string>
+    </properties>
+  </text>
+
+  <text alias="doughnut">
+    <properties>
+      <string>Пуцање</string>
+    </properties>
+  </text>
+
+  <text alias="takeandjump">
+    <properties>
+      <string>Носити+Скок</string>
+    </properties>
+  </text>
+
+  <text alias="swap">
+    <properties>
+      <string>Замена</string>
+    </properties>
+  </text>
+
+  <text alias="pause">
+    <properties>
+      <string>Пауза</string>
+    </properties>
+  </text>
+
+  <text alias="confirm-quit">
+    <properties font="big" color="cyan">
+      <string>Притисните Escape за крај игре</string>
+    </properties>
+  </text>
+
+  <text alias="confirm-resume">
+    <properties font="big" color="yellow">
+      <string>Притисните било који други</string>
+    </properties>
+    <properties font="big" color="yellow">
+      <string>тастер за рестарт</string>
+    </properties>
+  </text>
+
+  <text alias="audio-menu">
+    <properties>
+      <string>Звук</string>
+    </properties>
+  </text>
+
+  <text alias="soundfx">
+    <properties>
+      <string>Звучни ефекти</string>
+    </properties>
+  </text>
+
+  <text alias="music">
+    <properties>
+      <string>Музика</string>
+    </properties>
+  </text>
+
+  <text alias="show-credits">
+    <properties>
+      <string>Ко је ко</string>
+    </properties>
+  </text>
+
+  <text alias="exit-game">
+    <properties>
+      <string>Повратак</string>
+    </properties>
+  </text>
+
+  <text alias="save-game">
+    <properties font="big" color="orange">
+      <string>Риба реинкарнације вам даје могућност</string>
+    </properties>
+    <properties font="big" color="orange">
+      <string>да сачувате позицију притиском SPACE</string>
+    </properties>
+  </text>
+
+  <text alias="free-slot">
+    <properties>
+      <string>Доступан</string>
+    </properties>
+  </text>
+
+  <text alias="score">
+    <properties>
+      <string>Резултат</string>
+    </properties>
+  </text>
+
+  <text alias="explored-rooms">
+    <properties>
+      <string>Претражено %d соба</string>
+    </properties>
+  </text>
+
+  <text alias="liberated-planets">
+    <properties>
+      <string>Ослобођено %d планета</string>
+    </properties>
+  </text>
+
+  <text alias="rooms">
+    <properties>
+      <string>соба</string>
+    </properties>
+  </text>
+
+  <text alias="planets">
+    <properties>
+      <string>планета</string>
+    </properties>
+  </text>
+
+  <text alias="dummy">
+    <properties>
+      <string>Тука</string>
+    </properties>
+  </text>
+
+  <text alias="novice">
+    <properties>
+      <string>Почетник</string>
+    </properties>
+  </text>
+
+  <text alias="spy">
+    <properties>
+      <string>Шпијун</string>
+    </properties>
+  </text>
+
+  <text alias="master-spy">
+    <properties>
+      <string>Мајстор шпијун</string>
+    </properties>
+  </text>
+
+  <text alias="hero">
+    <properties>
+      <string>Јунак</string>
+    </properties>
+  </text>
+
+</language>

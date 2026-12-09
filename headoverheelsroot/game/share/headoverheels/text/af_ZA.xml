@@ -1,0 +1,182 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<language name="Afrikaans" iso="af_ZA">
+
+     <text alias="yep">
+        <string>ja</string>
+     </text>
+     <text alias="nope">
+        <string>nee</string>
+     </text>
+     <text alias="new-game">
+        <string>Nuwe speletjie</string>
+     </text>
+     <text alias="blacktooth-empire">
+        <string>Die Blacktooth Ryk</string>
+     </text>
+     <text alias="blacktooth">
+        <string>Blacktooth</string>
+     </text>
+     <text alias="egyptus">
+        <string>Egyptus</string>
+     </text>
+     <text alias="penitentiary">
+        <string>Penitentiary</string>
+     </text>
+     <text alias="byblos">
+        <string>Byblos</string>
+     </text>
+     <text alias="safari">
+        <string>Safari</string>
+     </text>
+     <text alias="load-old-game">
+        <string>Laai ou speletjie</string>
+     </text>
+     <text alias="free-slot">
+        <string>vry</string>
+     </text>
+     <text alias="options-menu">
+        <string>Opsies</string>
+     </text>
+     <text alias="keys-menu">
+        <string>Kies die sleutels</string>
+     </text>
+     <text alias="movenorth">
+        <string>noord toe</string>
+     </text>
+     <text alias="movesouth">
+        <string>suid toe</string>
+     </text>
+     <text alias="moveeast">
+        <string>oos toe</string>
+     </text>
+     <text alias="movewest">
+        <string>wes toe</string>
+     </text>
+     <text alias="take">
+        <string>Neem of laat val</string>
+     </text>
+     <text alias="jump">
+        <string>Spring</string>
+     </text>
+     <text alias="doughnut">
+        <string>Vuur Oliebol</string>
+     </text>
+     <text alias="takeandjump">
+        <string>Neem en Spring</string>
+     </text>
+     <text alias="swap">
+        <string>Ruil</string>
+     </text>
+     <text alias="pause">
+        <string>Pouse</string>
+     </text>
+     <text alias="automap">
+        <string>Wys Kaart</string>
+     </text>
+     <text alias="video-menu">
+        <string>Verander grafika</string>
+     </text>
+     <text alias="screen-size">
+        <string>Skerm groote</string>
+     </text>
+     <text alias="full-screen">
+        <string>Volle skerm</string>
+     </text>
+     <text alias="draw-shadows">
+        <string>Wys skaduwees</string>
+     </text>
+     <text alias="draw-decor">
+        <string>Wys dekor</string>
+     </text>
+     <text alias="show-miniatures">
+        <string>Wys miniatuur van kamers</string>
+     </text>
+     <text alias="center-camera-on">
+        <string>Sentreer die kamera op</string>
+     </text>
+     <text alias="room">
+        <string>Kamer</string>
+     </text>
+     <text alias="character">
+        <string>Karakter</string>
+     </text>
+     <text alias="graphic-set">
+        <string>Kies stel van grafika</string>
+     </text>
+     <text alias="audio-menu">
+        <string>Verstel die klank</string>
+     </text>
+     <text alias="soundfx">
+        <string>Klank effekte</string>
+     </text>
+     <text alias="music">
+        <string>Musiek</string>
+     </text>
+     <text alias="play-room-melodies">
+        <string>Speel kamerdeuntjie</string>
+     </text>
+     <text alias="language-menu">
+        <string>Kies taal</string>
+     </text>
+     <text alias="show-credits">
+        <string>Krediete</string>
+     </text>
+     <text alias="exit-game">
+        <string>Verlaat</string>
+     </text>
+     <text alias="confirm-quit">
+        <string font="big" color="cyan">Tik Escape om speletjie te verlaat</string>
+     </text>
+     <text alias="confirm-resume">
+        <string font="big" color="yellow">en enige ander sleutel om te hervat</string>
+     </text>
+     <text alias="save-game">
+        <string font="big" color="cyan">Die Reïnkarnasie Vis</string>
+        <string font="big" color="orange">gee 'n kans</string>
+        <string font="big" color="cycling">om die speletjie te stoor</string>
+        <string font="big" color="orange">wanneer jy Spasie raak</string>
+     </text>
+     <text alias="score">
+        <string>Telling</string>
+     </text>
+     <text alias="explored-rooms">
+        <string>%d Kamers verken</string>
+     </text>
+     <text alias="liberated-planets">
+        <string>Skommel %d planete</string>
+     </text>
+     <text alias="rooms">
+        <string>kamers</string>
+     </text>
+     <text alias="planets">
+        <string>planete</string>
+     </text>
+     <text alias="dummy">
+        <string>Dummy</string>
+     </text>
+     <text alias="novice">
+        <string>Nuweling</string>
+     </text>
+     <text alias="spy">
+        <string>Spioen</string>
+     </text>
+     <text alias="master-spy">
+        <string>Baasspioen</string>
+     </text>
+     <text alias="hero">
+        <string>Held</string>
+     </text>
+     <text alias="liberator">
+        <string>Bevryder</string>
+     </text>
+     <text alias="final-text">
+        <string font="big" color="multicolor">Die mense loof jou !</string>
+        <string></string>
+        <string color="white">Hierdie kant toe, my liewe vriend,</string>
+        <string color="cyan">ons twee helde het 'n einde gemaak aan die</string>
+        <string color="orange">Blacktooth Keiser se tirannie,</string>
+        <string color="yellow">eens en vir altyd.</string>
+     </text>
+
+</language>

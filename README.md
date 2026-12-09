@@ -47,7 +47,30 @@ I reworked almost every piece of the Jorge’s code, dealed around many gotchas 
 But yep, all of this is still quite “raw” for now and really needs some more love.
 Any playing, testing, issues found, spreading a word about this project somewhere, and other contributions are welcome.
 Especially patches, these are **very much** welcome ;)
+## Godot 4 Edition (New! 🎉)
 
+As of April 2026, a modern Godot 4.1+ port is available with significant improvements:
+
+- **Godot 4.1+ Engine**: Modern rendering, improved performance, extensive tooling
+- **C++ GDExtension**: High-performance native bindings for game logic & rendering
+- **Safe UI Architecture**: GDScript replaces old C++ Widget system
+- **Aspect Ratio Protection**: 16:9 locked with intelligent letterboxing (no distortion pitfalls)
+- **Cross-Platform**: Unified build system for macOS (M1), Linux x86_64, Windows
+- **Better Maintainability**: Clear separation of concerns (C++ engine + GDScript UI)
+
+### Quick Start - Godot 4 Edition
+
+```bash
+cd godot4
+./build.sh Release  # or build-macos.sh/build-linux.sh/build-windows.bat
+godot --editor godot4/project
+```
+
+See [godot4/QUICKSTART.md](godot4/QUICKSTART.md) for step-by-step instructions.
+
+**Status**: Foundation complete (Phase 1 ✅), ready for game engine integration (Phase 2 in progress)
+
+See [GODOT4_REFACTORING_SUMMARY.md](GODOT4_REFACTORING_SUMMARY.md) for detailed refactoring information.
 ## Building
 
 Since I’m currently using the GNU/Linux operating system, I’ll describe how to build and run this game on GNU/Linux with the “apt” package manager (Debian, Ubuntu and others)

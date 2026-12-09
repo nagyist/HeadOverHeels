@@ -1,0 +1,239 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<language iso="de_DE" name="Deutsch">
+
+  <text alias="new-game">
+    <properties>
+      <string>Neues Spiel</string>
+    </properties>
+  </text>
+
+  <text alias="blacktooth-empire">
+    <properties>
+      <string>Blacktooth Empire</string>
+    </properties>
+  </text>
+
+  <text alias="blacktooth">
+    <properties>
+      <string>Blacktooth</string>
+    </properties>
+  </text>
+
+  <text alias="egyptus">
+    <properties>
+      <string>Egyptus</string>
+    </properties>
+  </text>
+
+  <text alias="penitentiary">
+    <properties>
+      <string>Penitentiary</string>
+    </properties>
+  </text>
+
+  <text alias="byblos">
+    <properties>
+      <string>Byblos</string>
+    </properties>
+  </text>
+
+  <text alias="safari">
+    <properties>
+      <string>Safari</string>
+    </properties>
+  </text>
+
+  <text alias="load-old-game">
+    <properties>
+      <string>Spielstand laden</string>
+    </properties>
+  </text>
+
+  <text alias="keys-menu">
+    <properties>
+      <string>Tastatur</string>
+    </properties>
+  </text>
+
+  <text alias="movenorth">
+    <properties>
+      <string>Links</string>
+    </properties>
+  </text>
+
+  <text alias="movesouth">
+    <properties>
+      <string>Rechts</string>
+    </properties>
+  </text>
+
+  <text alias="moveeast">
+    <properties>
+      <string>Aufwärts</string>
+    </properties>
+  </text>
+
+  <text alias="movewest">
+    <properties>
+      <string>Abwärts</string>
+    </properties>
+  </text>
+
+  <text alias="take">
+    <properties>
+      <string>Aufnehmen</string>
+    </properties>
+  </text>
+
+  <text alias="jump">
+    <properties>
+      <string>Springen</string>
+    </properties>
+  </text>
+
+  <text alias="doughnut">
+    <properties>
+      <string>Schießen</string>
+    </properties>
+  </text>
+
+  <text alias="takeandjump">
+    <properties>
+      <string>Aufnehmen+Springen</string>
+    </properties>
+  </text>
+
+  <text alias="swap">
+    <properties>
+      <string>Figur wechseln</string>
+    </properties>
+  </text>
+
+  <text alias="pause">
+    <properties>
+      <string>Anhalten</string>
+    </properties>
+  </text>
+
+  <text alias="confirm-quit">
+    <properties font="big" color="cyan">
+      <string>Escape- Taste beendet das Spiel</string>
+    </properties>
+  </text>
+
+  <text alias="confirm-resume">
+    <properties font="big" color="yellow">
+      <string>Drücken Sie eine Taste, um</string>
+    </properties>
+    <properties font="big" color="yellow">
+      <string>fortzufahren</string>
+    </properties>
+  </text>
+
+  <text alias="audio-menu">
+    <properties>
+      <string>Audio</string>
+    </properties>
+  </text>
+
+  <text alias="soundfx">
+    <properties>
+      <string>Soundeffekte</string>
+    </properties>
+  </text>
+
+  <text alias="music">
+    <properties>
+      <string>Musik</string>
+    </properties>
+  </text>
+
+  <text alias="show-credits">
+    <properties>
+      <string>Mitwirkende</string>
+    </properties>
+  </text>
+
+  <text alias="exit-game">
+    <properties>
+      <string>Ausfahrt</string>
+    </properties>
+  </text>
+
+  <text alias="save-game">
+    <properties font="big" color="orange">
+      <string>Reinkarnations- Fisch läßt Sie das</string>
+    </properties>
+    <properties font="big" color="orange">
+      <string>Spiel speichern, wenn Sie SPACE drücken</string>
+    </properties>
+  </text>
+
+  <text alias="free-slot">
+    <properties>
+      <string>Verfügbar</string>
+    </properties>
+  </text>
+
+  <text alias="score">
+    <properties>
+      <string>Punkte</string>
+    </properties>
+  </text>
+
+  <text alias="explored-rooms">
+    <properties>
+      <string>%d Räume erforscht</string>
+    </properties>
+  </text>
+
+  <text alias="liberated-planets">
+    <properties>
+      <string>%d Planeten befreit</string>
+    </properties>
+  </text>
+
+  <text alias="rooms">
+    <properties>
+      <string>räume</string>
+    </properties>
+  </text>
+
+  <text alias="planets">
+    <properties>
+      <string>planeten</string>
+    </properties>
+  </text>
+
+  <text alias="dummy">
+    <properties>
+      <string>Attrappe</string>
+    </properties>
+  </text>
+
+  <text alias="novice">
+    <properties>
+      <string>Anfänger</string>
+    </properties>
+  </text>
+
+  <text alias="spy">
+    <properties>
+      <string>Spion</string>
+    </properties>
+  </text>
+
+  <text alias="master-spy">
+    <properties>
+      <string>Meisterspion</string>
+    </properties>
+  </text>
+
+  <text alias="hero">
+    <properties>
+      <string>Held</string>
+    </properties>
+  </text>
+
+</language>

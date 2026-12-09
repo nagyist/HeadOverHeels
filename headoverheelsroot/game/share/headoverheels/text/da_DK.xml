@@ -1,0 +1,242 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<language name="Dansk" iso="da_DK">
+
+  <text alias="new-game">
+    <properties>
+      <string>Nyt spil</string>
+    </properties>
+  </text>
+
+  <text alias="blacktooth-empire">
+    <properties>
+      <string>Blacktooth-imperiet</string>
+    </properties>
+  </text>
+
+  <text alias="blacktooth">
+    <properties>
+      <string>Blacktooth</string>
+    </properties>
+  </text>
+
+  <text alias="egyptus">
+    <properties>
+      <string>Egyptus</string>
+    </properties>
+  </text>
+
+  <text alias="penitentiary">
+    <properties>
+      <string>Penitentiary</string>
+    </properties>
+  </text>
+
+  <text alias="byblos">
+    <properties>
+      <string>Byblos</string>
+    </properties>
+  </text>
+
+  <text alias="safari">
+    <properties>
+      <string>Safari</string>
+    </properties>
+  </text>
+
+  <text alias="load-old-game">
+    <properties>
+      <string>Hent spil</string>
+    </properties>
+  </text>
+
+  <text alias="keys-menu">
+    <properties>
+      <string>Tastatur</string>
+    </properties>
+  </text>
+
+  <text alias="movenorth">
+    <properties>
+      <string>Venstre</string>
+    </properties>
+  </text>
+
+  <text alias="movesouth">
+    <properties>
+      <string>Højre</string>
+    </properties>
+  </text>
+
+  <text alias="moveeast">
+    <properties>
+      <string>Op</string>
+    </properties>
+  </text>
+
+  <text alias="movewest">
+    <properties>
+      <string>Ned</string>
+    </properties>
+  </text>
+
+  <text alias="take">
+    <properties>
+      <string>Bær</string>
+    </properties>
+  </text>
+
+  <text alias="jump">
+    <properties>
+      <string>Hop</string>
+    </properties>
+  </text>
+
+  <text alias="doughnut">
+    <properties>
+      <string>Skyd</string>
+    </properties>
+  </text>
+
+  <text alias="takeandjump">
+    <properties>
+      <string>Bær+Hop</string>
+    </properties>
+  </text>
+
+  <text alias="swap">
+    <properties>
+      <string>Skift</string>
+    </properties>
+  </text>
+
+  <text alias="pause">
+    <properties>
+      <string>Pause</string>
+    </properties>
+  </text>
+
+  <text alias="confirm-quit">
+    <properties font="big" color="cyan">
+      <string>Tryk Escape for at afslutte spillet</string>
+    </properties>
+  </text>
+
+  <text alias="confirm-resume">
+    <properties font="big" color="yellow">
+      <string>Tryk en anden tast for at</string>
+    </properties>
+    <properties font="big" color="yellow">
+      <string>genstarte spillet</string>
+    </properties>
+  </text>
+
+  <text alias="audio-menu">
+    <properties>
+      <string>Lyd</string>
+    </properties>
+  </text>
+
+  <text alias="soundfx">
+    <properties>
+      <string>Lydeffekter</string>
+    </properties>
+  </text>
+
+  <text alias="music">
+    <properties>
+      <string>Musik</string>
+    </properties>
+  </text>
+
+  <text alias="show-credits">
+    <properties>
+      <string>Credits</string>
+    </properties>
+  </text>
+
+  <text alias="exit-game">
+    <properties>
+      <string>Exit</string>
+    </properties>
+  </text>
+
+  <text alias="save-game">
+    <properties font="big" color="orange">
+      <string>Reinkarnations-fisken giver dig</string>
+    </properties>
+    <properties font="big" color="orange">
+      <string>mulighed for at gemme ved at</string>
+    </properties>
+    <properties font="big" color="orange">
+      <string>trykke SPACE</string>
+    </properties>
+  </text>
+
+  <text alias="free-slot">
+    <properties>
+      <string>Tilgængelig</string>
+    </properties>
+  </text>
+
+  <text alias="score">
+    <properties>
+      <string>Score</string>
+    </properties>
+  </text>
+
+  <text alias="explored-rooms">
+    <properties>
+      <string>Udforsket %d rum</string>
+    </properties>
+  </text>
+
+  <text alias="liberated-planets">
+    <properties>
+      <string>Befriet %d planeter</string>
+    </properties>
+  </text>
+
+  <text alias="rooms">
+    <properties>
+      <string>rum</string>
+    </properties>
+  </text>
+
+  <text alias="planets">
+    <properties>
+      <string>planeter</string>
+    </properties>
+  </text>
+
+  <text alias="dummy">
+    <properties>
+      <string>Fæhoved</string>
+    </properties>
+  </text>
+
+  <text alias="novice">
+    <properties>
+      <string>Begynder</string>
+    </properties>
+  </text>
+
+  <text alias="spy">
+    <properties>
+      <string>Spion</string>
+    </properties>
+  </text>
+
+  <text alias="master-spy">
+    <properties>
+      <string>Mesterspion</string>
+    </properties>
+  </text>
+
+  <text alias="hero">
+    <properties>
+      <string>Helt</string>
+    </properties>
+  </text>
+
+</language>

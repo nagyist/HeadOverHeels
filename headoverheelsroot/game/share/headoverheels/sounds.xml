@@ -1,0 +1,233 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<sounds>
+
+<for item="menus">
+    <sound on="mistake" play="o-ou.wav"/>
+</for>
+<for item="menus">
+    <sound on="effect" play="quack.wav"/>
+</for>
+
+<for item="door">
+    <sound on="collision" play="doorway.wav"/>
+</for>
+
+<for item="brick1">
+    <sound on="vanish" play="destruction.wav"/>
+    <sound on="fall" play="sink.wav"/>
+</for>
+
+<for item="brick2">
+    <sound on="vanish" play="destruction.wav"/>
+    <sound on="fall" play="sink.wav"/>
+</for>
+
+<for item="conveyor">
+    <sound on="function" play="conveyor.wav"/>
+</for>
+
+<for item="book">
+    <sound on="fall" play="fall.wav"/>
+    <sound on="push" play="push.wav"/>
+    <sound on="collision" play="push.wav"/>
+    <sound on="vanish" play="destruction.wav"/>
+</for>
+
+<for item="stool">
+    <sound on="fall" play="fall.wav"/>
+    <sound on="push" play="push.wav"/>
+    <sound on="collision" play="push.wav"/>
+</for>
+
+<for item="puppy">
+    <sound on="vanish" play="puppy-scratch.wav"/>
+</for>
+
+<for item="sandwich">
+    <sound on="fall" play="fall.wav"/>
+    <sound on="collision" play="push.wav"/>
+</for>
+
+<for item="switch">
+    <sound on="switch" play="switch.wav"/>
+</for>
+
+<for item="bars-ns">
+    <sound on="vanish" play="destruction.wav"/>
+</for>
+
+<for item="bars-ew">
+    <sound on="vanish" play="destruction.wav"/>
+</for>
+
+<for item="drum">
+    <sound on="fall" play="fall.wav"/>
+    <sound on="push" play="push.wav"/>
+</for>
+
+<for item="portable-brick">
+    <sound on="fall" play="fall.wav"/>
+    <sound on="push" play="push.wav"/>
+</for>
+
+<for item="donuts">
+    <sound on="vanish" play="tools.wav"/>
+</for>
+
+<for item="extra-life">
+    <sound on="vanish" play="bonus.wav"/>
+</for>
+
+<for item="high-jumps">
+    <sound on="vanish" play="bonus.wav"/>
+</for>
+
+<for item="quick-steps">
+    <sound on="vanish" play="bonus.wav"/>
+</for>
+
+<for item="shield">
+    <sound on="vanish" play="bonus.wav"/>
+</for>
+
+<for item="bomb">
+    <sound on="move" play="adjust.wav"/>
+</for>
+
+<for item="another-portable-brick">
+    <sound on="fall" play="fall.wav"/>
+    <sound on="push" play="push.wav"/>
+</for>
+
+<for item="ball">
+    <sound on="fall" play="fall.wav"/>
+    <sound on="push" play="push.wav"/>
+</for>
+
+<for item="horn">
+    <sound on="vanish" play="tools.wav"/>
+</for>
+
+<for item="handbag">
+    <sound on="vanish" play="tools.wav"/>
+</for>
+
+<for item="elevator">
+    <sound on="move" play="blades.wav"/>
+</for>
+
+<for item="helicopter-bug">
+    <sound on="wait" play="blades.wav"/>
+    <sound on="move" play="blades.wav"/>
+</for>
+
+<for item="reincarnation-fish">
+    <sound on="vanish" play="bonus.wav"/>
+</for>
+
+<for item="siren">
+    <sound on="fall" play="fall.wav"/>
+    <sound on="push" play="push.wav"/>
+    <sound on="collision" play="siren.wav"/>
+</for>
+
+<for item="teleport">
+    <sound on="function" play="teleport.wav"/>
+</for>
+
+<for item="teleport-too">
+    <sound on="function" play="teleport.wav"/>
+</for>
+
+<for item="turtle">
+    <sound on="fall" play="fall.wav"/>
+    <sound on="push" play="push.wav"/>
+    <sound on="collision" play="gamusino.wav"/>
+</for>
+
+<for item="trampoline">
+    <sound on="fall" play="fall.wav"/>
+    <sound on="push" play="push.wav"/>
+    <sound on="function" play="spring.wav"/>
+</for>
+
+<for item="bighead-robot">
+    <sound on="fall" play="fall.wav"/>
+    <sound on="push" play="push.wav"/>
+    <sound on="collision" play="bighead-robot.wav"/>
+</for>
+
+<for item="elephant">
+    <sound on="fall" play="fall.wav"/>
+    <sound on="push" play="push.wav"/>
+    <sound on="collision" play="elephant.wav"/>
+</for>
+
+<for item="monkey">
+    <sound on="fall" play="fall.wav"/>
+    <sound on="push" play="push.wav"/>
+    <sound on="collision" play="monkey.wav"/>
+</for>
+
+<for item="diver">
+    <sound on="fall" play="fall.wav"/>
+    <sound on="push" play="push.wav"/>
+    <sound on="collision" play="robot-collision.wav"/>
+</for>
+
+<for item="bubble-robot">
+    <sound on="fall" play="fall.wav"/>
+    <sound on="push" play="push.wav"/>
+    <sound on="collision" play="bubbles-bug.wav"/>
+</for>
+
+<for item="imperial-guard">
+    <sound on="wait" play="imperial-guard.wav"/>
+</for>
+
+<for item="charles-robot">
+    <sound on="fall" play="fall.wav"/>
+    <sound on="push" play="push.wav"/>
+    <sound on="move" play="robot.wav"/>
+</for>
+
+<for item="head">
+    <sound on="move" play="head-walking.wav"/>
+    <sound on="jump" play="head-jumping.wav"/>
+    <sound on="fall" play="head-falling.wav"/>
+    <sound on="vanish" play="lose-life.wav"/>
+    <sound on="donut" play="fire.wav"/>
+    <sound on="rebound" play="trampoline.wav"/>
+    <sound on="teleport-in" play="teleport-in.wav"/>
+    <sound on="teleport-out" play="teleport-out.wav"/>
+</for>
+
+<for item="heels">
+    <sound on="move" play="heels-walking.wav"/>
+    <sound on="jump" play="heels-jumping.wav"/>
+    <sound on="fall" play="heels-falling.wav"/>
+    <sound on="vanish" play="lose-life.wav"/>
+    <sound on="rebound" play="trampoline.wav"/>
+    <sound on="teleport-in" play="teleport-in.wav"/>
+    <sound on="teleport-out" play="teleport-out.wav"/>
+    <sound on="take" play="take.wav"/>
+    <sound on="drop" play="drop.wav"/>
+    <sound on="mistake" play="o-ou.wav"/>
+</for>
+
+<for item="headoverheels">
+    <sound on="move" play="heels-walking.wav"/>
+    <sound on="jump" play="head-jumping.wav"/>
+    <sound on="fall" play="head-falling.wav"/>
+    <sound on="vanish" play="lose-life.wav"/>
+    <sound on="donut" play="fire.wav"/>
+    <sound on="rebound" play="trampoline.wav"/>
+    <sound on="teleport-in" play="teleport-in.wav"/>
+    <sound on="teleport-out" play="teleport-out.wav"/>
+    <sound on="take" play="take.wav"/>
+    <sound on="drop" play="drop.wav"/>
+    <sound on="mistake" play="o-ou.wav"/>
+</for>
+
+</sounds>

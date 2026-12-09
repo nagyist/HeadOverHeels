@@ -1,0 +1,185 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<language name="Français" iso="fr_FR">
+
+     <text alias="yep">
+        <string>oui</string>
+     </text>
+     <text alias="nope">
+        <string>non</string>
+     </text>
+     <text alias="new-game">
+        <string>Nouveau jeu</string>
+     </text>
+     <text alias="blacktooth-empire">
+        <string>L’Empire Blacktooth</string>
+     </text>
+     <text alias="blacktooth">
+        <string>Blacktooth</string>
+     </text>
+     <text alias="egyptus">
+        <string>Egyptus</string>
+     </text>
+     <text alias="penitentiary">
+        <string>Penitentiary</string>
+     </text>
+     <text alias="byblos">
+        <string>Byblos</string>
+     </text>
+     <text alias="safari">
+        <string>Safari</string>
+     </text>
+     <text alias="load-old-game">
+        <string>Préalable jeu</string>
+     </text>
+     <text alias="free-slot">
+        <string>Libre</string>
+     </text>
+     <text alias="options-menu">
+        <string>Options</string>
+     </text>
+     <text alias="keys-menu">
+        <string>Choisir les touches</string>
+     </text>
+     <text alias="movenorth">
+        <string>Vers le nord</string>
+     </text>
+     <text alias="movesouth">
+        <string>Vers le sud</string>
+     </text>
+     <text alias="moveeast">
+        <string>Vers l’est</string>
+     </text>
+     <text alias="movewest">
+        <string>Vers l’ouest</string>
+     </text>
+     <text alias="take">
+        <string>Porter ou placer</string>
+     </text>
+     <text alias="jump">
+        <string>Sauter</string>
+     </text>
+     <text alias="doughnut">
+        <string>Donut de feu</string>
+     </text>
+     <text alias="takeandjump">
+        <string>Porter et Sauter</string>
+     </text>
+     <text alias="swap">
+        <string>Échanger</string>
+     </text>
+     <text alias="pause">
+        <string>Pause</string>
+     </text>
+     <text alias="automap">
+        <string>Voir la carte</string>
+     </text>
+     <text alias="video-menu">
+        <string>Ajuster les graphiques</string>
+     </text>
+     <text alias="screen-size">
+        <string>Taille de l’écran</string>
+     </text>
+     <text alias="custom-size">
+        <string>Taille personnalisée</string>
+     </text>
+     <text alias="full-screen">
+        <string>En plein écran</string>
+     </text>
+     <text alias="draw-shadows">
+        <string>Dessiner des ombres</string>
+     </text>
+     <text alias="draw-decor">
+        <string>Montrer le décor de scènes</string>
+     </text>
+     <text alias="show-miniatures">
+        <string>Voir miniatures de salles</string>
+     </text>
+     <text alias="center-camera-on">
+        <string>Centrer la caméra sur</string>
+     </text>
+     <text alias="room">
+        <string>salle</string>
+     </text>
+     <text alias="character">
+        <string>mec</string>
+     </text>
+     <text alias="graphic-set">
+        <string>Choisir la série d’images</string>
+     </text>
+     <text alias="audio-menu">
+        <string>Ajuster le son</string>
+     </text>
+     <text alias="soundfx">
+        <string>Volume des effets</string>
+     </text>
+     <text alias="music">
+        <string>Volume de musique</string>
+     </text>
+     <text alias="play-room-melodies">
+        <string>Jouer les salle jingles</string>
+     </text>
+     <text alias="language-menu">
+        <string>Choisir la langue</string>
+     </text>
+     <text alias="show-credits">
+        <string>Générique</string>
+     </text>
+     <text alias="exit-game">
+        <string>Laisser</string>
+     </text>
+     <text alias="confirm-quit">
+        <string font="big" color="cyan">Touchez Échapper pour quitter le jeu</string>
+     </text>
+     <text alias="confirm-resume">
+        <string font="big" color="yellow">et une autre touche pour reprendre</string>
+     </text>
+     <text alias="save-game">
+        <string font="big" color="cyan">Le poisson de réincarnation</string>
+        <string font="big" color="orange">donne une chance</string>
+        <string font="big" color="cycling">de sauvegarder le jeu</string>
+        <string font="big" color="orange">en touchant Espace</string>
+     </text>
+     <text alias="score">
+        <string>Score</string>
+     </text>
+     <text alias="explored-rooms">
+        <string>Explorées %d salles</string>
+     </text>
+     <text alias="liberated-planets">
+        <string>Libérées %d planètes</string>
+     </text>
+     <text alias="rooms">
+        <string>salles</string>
+     </text>
+     <text alias="planets">
+        <string>planètes</string>
+     </text>
+     <text alias="dummy">
+        <string>Nul</string>
+     </text>
+     <text alias="novice">
+        <string>Débutant</string>
+     </text>
+     <text alias="spy">
+        <string>Espion</string>
+     </text>
+     <text alias="master-spy">
+        <string>Maître espion</string>
+     </text>
+     <text alias="hero">
+        <string>Héros</string>
+     </text>
+     <text alias="liberator">
+        <string>Libérateur</string>
+     </text>
+     <text alias="final-text">
+        <string font="big" color="multicolor">Le peuple te exalte !</string>
+        <string></string>
+        <string color="white">Ainsi, mon cher ami,</string>
+        <string color="cyan">nos deux héros mettent fin à la</string>
+        <string color="orange">tyrannie de l’Empereur de Blacktooth,</string>
+        <string color="yellow">une fois pour toutes.</string>
+     </text>
+
+</language>

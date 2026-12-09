@@ -1,0 +1,287 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<language iso="hu_HU" name="Magyar">
+
+  <text alias="yep">
+    <properties>
+      <string>igen</string>
+    </properties>
+  </text>
+
+  <text alias="nope">
+    <properties>
+      <string>nem</string>
+    </properties>
+  </text>
+
+  <text alias="new-game">
+    <properties>
+      <string>Új játék</string>
+    </properties>
+  </text>
+
+  <text alias="blacktooth-empire">
+    <properties>
+      <string>Blacktooth Birodalom</string>
+    </properties>
+  </text>
+
+  <text alias="blacktooth">
+    <properties>
+      <string>Blacktooth</string>
+    </properties>
+  </text>
+
+  <text alias="egyptus">
+    <properties>
+      <string>Egyptus</string>
+    </properties>
+  </text>
+
+  <text alias="penitentiary">
+    <properties>
+      <string>Penitentiary</string>
+    </properties>
+  </text>
+
+  <text alias="byblos">
+    <properties>
+      <string>Byblos</string>
+    </properties>
+  </text>
+
+  <text alias="safari">
+    <properties>
+      <string>Safari</string>
+    </properties>
+  </text>
+
+  <text alias="load-old-game">
+    <properties>
+      <string>játék betöltése</string>
+    </properties>
+  </text>
+
+  <text alias="keys-menu">
+    <properties>
+      <string>Irányítás</string>
+    </properties>
+  </text>
+
+  <text alias="movenorth">
+    <properties>
+      <string>balra</string>
+    </properties>
+  </text>
+
+  <text alias="movesouth">
+    <properties>
+      <string>jobbra</string>
+    </properties>
+  </text>
+
+  <text alias="moveeast">
+    <properties>
+      <string>felfele</string>
+    </properties>
+  </text>
+
+  <text alias="movewest">
+    <properties>
+      <string>lefele</string>
+    </properties>
+  </text>
+
+  <text alias="take">
+    <properties>
+      <string>felvétel</string>
+    </properties>
+  </text>
+
+  <text alias="jump">
+    <properties>
+      <string>ugrás</string>
+    </properties>
+  </text>
+
+  <text alias="doughnut">
+    <properties>
+      <string>lövés</string>
+    </properties>
+  </text>
+
+  <text alias="takeandjump">
+    <properties>
+      <string>felvétel és ugrás</string>
+    </properties>
+  </text>
+
+  <text alias="swap">
+    <properties>
+      <string>játékos váltása</string>
+    </properties>
+  </text>
+
+  <text alias="pause">
+    <properties>
+      <string>szünet</string>
+    </properties>
+  </text>
+
+  <text alias="confirm-quit">
+    <properties font="big" color="cyan">
+      <string>Escape- billentyüre játék vége</string>
+    </properties>
+  </text>
+
+  <text alias="confirm-resume">
+    <properties font="big" color="yellow">
+      <string>nyomj meg egy billentyüt a</string>
+    </properties>
+    <properties font="big" color="yellow">
+      <string>folytatáshoz</string>
+    </properties>
+  </text>
+
+  <text alias="video-menu">
+    <properties>
+      <string>videó</string>
+    </properties>
+  </text>
+
+  <text alias="full-screen">
+    <properties>
+      <string>teli kép</string>
+    </properties>
+  </text>
+
+  <text alias="draw-shadows">
+    <properties>
+      <string>árnyék</string>
+    </properties>
+  </text>
+
+  <text alias="draw-decor">
+    <properties>
+      <string>háttér</string>
+    </properties>
+  </text>
+
+  <text alias="graphic-set">
+    <properties>
+      <string>grafika</string>
+    </properties>
+  </text>
+
+  <text alias="audio-menu">
+    <properties>
+      <string>hang</string>
+    </properties>
+  </text>
+
+  <text alias="soundfx">
+    <properties>
+      <string>zörejek</string>
+    </properties>
+  </text>
+
+  <text alias="music">
+    <properties>
+      <string>zene</string>
+    </properties>
+  </text>
+
+  <text alias="play-room-melodies">
+  <properties>
+      <string>helyiség dallamok</string>
+    </properties>
+  </text>
+
+  <text alias="show-credits">
+    <properties>
+      <string>alkotók</string>
+    </properties>
+  </text>
+
+  <text alias="exit-game">
+    <properties>
+      <string>kilépés</string>
+    </properties>
+  </text>
+
+  <text alias="save-game">
+    <properties font="big" color="orange">
+      <string>Az újraélesztö hal lehetövé teszi</string>
+    </properties>
+    <properties font="big" color="orange">
+      <string>a SPACE megnyomásával a játék mentést</string>
+    </properties>
+  </text>
+
+  <text alias="free-slot">
+    <properties>
+      <string>üres hely</string>
+    </properties>
+  </text>
+
+  <text alias="score">
+    <properties>
+      <string>pontszám</string>
+    </properties>
+  </text>
+
+  <text alias="explored-rooms">
+    <properties>
+      <string>%d megtalált terem</string>
+    </properties>
+  </text>
+
+  <text alias="liberated-planets">
+    <properties>
+      <string>%d bolygó szabad</string>
+    </properties>
+  </text>
+
+  <text alias="rooms">
+    <properties>
+      <string>terem</string>
+    </properties>
+  </text>
+
+  <text alias="planets">
+    <properties>
+      <string>bolygó</string>
+    </properties>
+  </text>
+
+  <text alias="dummy">
+    <properties>
+      <string>ügyetlen</string>
+    </properties>
+  </text>
+
+  <text alias="novice">
+    <properties>
+      <string>botorkáló</string>
+    </properties>
+  </text>
+
+  <text alias="spy">
+    <properties>
+      <string>kiránduló</string>
+    </properties>
+  </text>
+
+  <text alias="master-spy">
+    <properties>
+      <string>felfedezö</string>
+    </properties>
+  </text>
+
+  <text alias="hero">
+    <properties>
+      <string>hös</string>
+    </properties>
+  </text>
+
+</language>

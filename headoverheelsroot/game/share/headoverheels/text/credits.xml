@@ -1,0 +1,202 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<credits>
+
+     <text alias="credits-text">
+        <string font="big" color="multicolor">Head over Heels</string>
+        <string></string>
+        <string color="cyan">the</string>
+        <string color="yellow">free and open source</string>
+        <string color="orange">remake</string>
+        <string></string>
+        <string></string>
+        <string></string>
+        <string color="multicolor">Coding</string>
+        <string></string>
+        <string color="white">Jorge Rodríguez Santos</string>
+        <string color="white">Douglas Mencken</string>
+        <string></string>
+        <string></string>
+        <string color="multicolor">Graphics</string>
+        <string></string>
+        <string color="white">Davit Masiá</string>
+        <string color="white">Xavi Colomé</string>
+        <string color="white">Ricardo Oyón Rodriguez</string>
+        <string color="white">Douglas Mencken</string>
+        <string></string>
+        <string></string>
+        <string color="multicolor">Music & Sound Effects</string>
+        <string></string>
+        <string color="white">Chiastic</string>
+        <string color="white">Ben Duckworth</string>
+        <string color="white">Octavio Molano</string>
+        <string color="white">Jorge Rodríguez Santos</string>
+        <string color="white">Xavi Colomé</string>
+        <string color="white">Douglas Mencken</string>
+        <string></string>
+        <string></string>
+        <string color="multicolor">Authors of translation to</string>
+        <string></string>
+        <string color="yellow">Afrikaans af-ZA</string>
+        <string></string>
+        <string color="white">Hendrik Bezuidenhout</string>
+        <string></string>
+        <string color="yellow">Asturian ast-ES Bable</string>
+        <string></string>
+        <string color="white">Xavi García</string>
+        <string></string>
+        <string color="yellow">Basque eu-ES Euskera</string>
+        <string></string>
+        <string color="white">Xavi Colomé</string>
+        <string></string>
+        <string color="yellow">Catalan ca-ES Català</string>
+        <string></string>
+        <string color="white">Efrén García</string>
+        <string color="white">Xavi Colomé</string>
+        <string></string>
+        <string color="yellow">Croatian hr-HR Hrvatski</string>
+        <string></string>
+        <string color="white">Jakiša Tomić</string>
+        <string></string>
+        <string color="yellow">Danish da-DK Dansk</string>
+        <string></string>
+        <string color="white">Peter Behrend</string>
+        <string color="white">Jacob Gunness</string>
+        <string></string>
+        <string color="yellow">English en-US</string>
+        <string></string>
+        <string color="white">Enrique García</string>
+        <string color="white">Douglas Mencken</string>
+        <string></string>
+        <string color="yellow">Finnish fi-FI Suomi</string>
+        <string></string>
+        <string color="white">Mikko Järvinen</string>
+        <string></string>
+        <string color="yellow">French fr-FR Français</string>
+        <string></string>
+        <string color="white">Jérôme Ginestet</string>
+        <string color="white">Douglas Mencken</string>
+        <string></string>
+        <string color="yellow">Galician gl-ES Galego</string>
+        <string></string>
+        <string color="white">Rubén Sánchez</string>
+        <string></string>
+        <string color="yellow">German de-DE Deutsch</string>
+        <string></string>
+        <string color="white">Beatrix Scharpenberg</string>
+        <string></string>
+        <string color="yellow">Hungarian hu-HU Magyar</string>
+        <string></string>
+        <string color="white">Attila Kiss</string>
+        <string></string>
+        <string color="yellow">Italian it-IT Italiano</string>
+        <string></string>
+        <string color="white">Claudio Vicari</string>
+        <string></string>
+        <string color="yellow">Latin la-VA Lingua Latina</string>
+        <string></string>
+        <string color="white">Rosa Roca</string>
+        <string></string>
+        <string color="yellow">Polish pl-PL Polski</string>
+        <string></string>
+        <string color="white">Marcin Drews</string>
+        <string></string>
+        <string color="yellow">Brazilian Portuguese pt-BR</string>
+        <string color="yellow">Português Brazil</string>
+        <string></string>
+        <string color="white">Fábio Oliveira</string>
+        <string></string>
+        <string color="yellow">European Portuguese pt-PT</string>
+        <string color="yellow">Português Portugal</string>
+        <string></string>
+        <string color="white">Filipe Silva</string>
+        <string></string>
+        <string color="yellow">Russian ru-RU Русский</string>
+        <string></string>
+        <string color="white">Vadique</string>
+        <string></string>
+        <string color="yellow">Serbian sr-SR Српски</string>
+        <string></string>
+        <string color="white">Милош Бабовић</string>
+        <string></string>
+        <string color="yellow">Slovak sk-SK Slovenčina</string>
+        <string></string>
+        <string color="white">Vlado Makys</string>
+        <string></string>
+        <string color="yellow">Valencian val-ES Valencià</string>
+        <string></string>
+        <string color="white">Davit Masiá</string>
+        <string></string>
+        <string></string>
+        <string color="multicolor">Special Thanks Go To</string>
+        <string></string>
+        <string color="white">Ignacio Pérez Gil</string>
+        <string color="white">Marcos Morales</string>
+        <string color="white">Nancy Loor Zambrano</string>
+        <string color="white">Paco Santoyo López</string>
+        <string color="white">Santiago Acha Jiménez</string>
+        <string></string>
+        <string color="white">remakeszone.com</string>
+        <string color="white">computeremuzone.com</string>
+        <string></string>
+        <string color="white">Alberto Rodríguez Santos</string>
+        <string color="white">Arturo Tuya</string>
+        <string color="white">Benito Nemesio</string>
+        <string color="white">Caleb</string>
+        <string color="white">Carlos Hernández</string>
+        <string color="white">Carlos Herrero</string>
+        <string color="white">Craig Laycock</string>
+        <string color="white">Dan Harper</string>
+        <string color="white">Darryl LeCount</string>
+        <string color="white">David C.</string>
+        <string color="white">Fabián Álvarez</string>
+        <string color="white">François Bissey</string>
+        <string color="white">George Wood</string>
+        <string color="white">Henri</string>
+        <string color="white">Ivan García</string>
+        <string color="white">James Manners</string>
+        <string color="white">Javi “Objeto”</string>
+        <string color="white">Jérôme M.</string>
+        <string color="white">Jorge Mateo</string>
+        <string color="white">Jorge Moreno</string>
+        <string color="white">José Luis Sáez</string>
+        <string color="white">Juan Luis Martínez</string>
+        <string color="white">Luis Cargnelutti</string>
+        <string color="white">Luke Barlow</string>
+        <string color="white">Luke Tweedy</string>
+        <string color="white">Marcial</string>
+        <string color="white">Miguel Ángel Espinosa</string>
+        <string color="white">Pedro J. Guillén</string>
+        <string color="white">ReuWen</string>
+        <string color="white">Rob</string>
+        <string color="white">Scott Wightman</string>
+        <string color="white">Simon Burgess</string>
+        <string color="white">Tony Brazil</string>
+        <string color="white">Z80 User</string>
+        <string></string>
+        <string color="white">Developers of Allegro library</string>
+        <string></string>
+        <string></string>
+        <string></string>
+        <string></string>
+        <string color="multicolor">Original game</string>
+        <string></string>
+        <string color="cyan">coding</string>
+        <string></string>
+        <string color="white">Jon Ritman</string>
+        <string></string>
+        <string color="cyan">graphics</string>
+        <string></string>
+        <string color="white">Bernie Drummond</string>
+        <string></string>
+        <string color="cyan">sound</string>
+        <string></string>
+        <string color="white">Guy Stevens</string>
+        <string></string>
+        <string color="cyan">loading screen</string>
+        <string></string>
+        <string color="white">Frederick David Thorpe</string>
+        <string></string>
+     </text>
+
+</credits>

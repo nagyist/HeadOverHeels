@@ -1,0 +1,13 @@
+63f7b34db8d8cdea90c76aacccf841ec
+::res://::1775371582
+headoverheels.gdextension::GDExtension::338407854963343926::1775368444::0::1::::<><><>0<>0<><>::
+icon.svg::CompressedTexture2D::1054067803098821506::1775368444::1775370640::1::::<><><>0<>0<>34404171305619138c5833cd64046306<>res://.godot/imported/icon.svg-218a8f2b3041327d8a5756f3a245f83b.ctex::
+::res://assets/::1775368124
+::res://bin/::1775371579
+::res://scenes/::1775368230
+main.tscn::PackedScene::-1::1775371015::0::1::::<><><>0<>0<><>::
+::res://scenes/ui/::1775368234
+main_menu.tscn::PackedScene::-1::1775368444::0::1::::<><><>0<>0<><>::
+::res://scripts/::1775370640
+main_controller.gd::GDScript::2924514756460219221::1775368444::0::1::::<>Node<><>0<>0<><>::
+main_menu.gd::GDScript::8193658312281701621::1775368444::0::1::::<>Control<><>0<>0<><>::

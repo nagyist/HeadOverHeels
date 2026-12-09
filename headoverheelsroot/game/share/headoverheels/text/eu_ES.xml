@@ -1,0 +1,245 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<language name="Euskera" iso="eu_ES">
+
+  <text alias="new-game">
+    <properties>
+      <string>Joku berria</string>
+    </properties>
+  </text>
+
+  <text alias="blacktooth-empire">
+    <properties>
+      <string>Blacktooth-eko inperioa</string>
+    </properties>
+  </text>
+
+  <text alias="blacktooth">
+    <properties>
+      <string>Blacktooth</string>
+    </properties>
+  </text>
+
+  <text alias="egyptus">
+    <properties>
+      <string>Egyptus</string>
+    </properties>
+  </text>
+
+  <text alias="penitentiary">
+    <properties>
+      <string>Penitentiary</string>
+    </properties>
+  </text>
+
+  <text alias="byblos">
+    <properties>
+      <string>Byblos</string>
+    </properties>
+  </text>
+
+  <text alias="safari">
+    <properties>
+      <string>Safari</string>
+    </properties>
+  </text>
+
+  <text alias="load-old-game">
+    <properties>
+      <string>Jolasa leporatzea</string>
+    </properties>
+  </text>
+
+  <text alias="keys-menu">
+    <properties>
+      <string>Teklatua</string>
+    </properties>
+  </text>
+
+  <text alias="movenorth">
+    <properties>
+      <string>Ezkerraldea</string>
+    </properties>
+  </text>
+
+  <text alias="movesouth">
+    <properties>
+      <string>Eskuinaldea</string>
+    </properties>
+  </text>
+
+  <text alias="moveeast">
+    <properties>
+      <string>Goian</string>
+    </properties>
+  </text>
+
+  <text alias="movewest">
+    <properties>
+      <string>Behean</string>
+    </properties>
+  </text>
+
+  <text alias="take">
+    <properties>
+      <string>Hartu/Utzi</string>
+    </properties>
+  </text>
+
+  <text alias="jump">
+    <properties>
+      <string>Jauzi egitea</string>
+    </properties>
+  </text>
+
+  <text alias="doughnut">
+    <properties>
+      <string>Tiro egitea</string>
+    </properties>
+  </text>
+
+  <text alias="takeandjump">
+    <properties>
+      <string>Hartu+Jauzi egitea</string>
+    </properties>
+  </text>
+
+  <text alias="swap">
+    <properties>
+      <string>Aldatzea</string>
+    </properties>
+  </text>
+
+  <text alias="pause">
+    <properties>
+      <string>Gelditzea</string>
+    </properties>
+  </text>
+
+  <text alias="confirm-quit">
+    <properties font="big" color="cyan">
+      <string>Edo Pulsa Escape-entzat abandonatzeko</string>
+    </properties>
+    <properties font="big" color="cyan">
+      <string>partidarentzat</string>
+    </properties>
+  </text>
+
+  <text alias="confirm-resume">
+    <properties font="big" color="yellow">
+      <string>Edo Pulsa-ri beste tekla bati</string>
+    </properties>
+    <properties font="big" color="yellow">
+      <string>itzultzeko jolasari</string>
+    </properties>
+  </text>
+
+  <text alias="audio-menu">
+    <properties>
+      <string>Audio-a</string>
+    </properties>
+  </text>
+
+  <text alias="soundfx">
+    <properties>
+      <string>Efektu soinudunak</string>
+    </properties>
+  </text>
+
+  <text alias="music">
+    <properties>
+      <string>Musika</string>
+    </properties>
+  </text>
+
+  <text alias="show-credits">
+    <properties>
+      <string>Sinesgarritasunak</string>
+    </properties>
+  </text>
+
+  <text alias="exit-game">
+    <properties>
+      <string>Ateratzea</string>
+    </properties>
+  </text>
+
+  <text alias="save-game">
+    <properties font="big" color="orange">
+      <string>Renkarnazioaren arraina jokuak</string>
+    </properties>
+    <properties font="big" color="orange">
+      <string>grabatzeko oportunitatea emoten dizu</string>
+    </properties>
+    <properties font="big" color="orange">
+      <string>SPACE teclari emoten</string>
+    </properties>
+  </text>
+
+  <text alias="free-slot">
+    <properties>
+      <string>Librea</string>
+    </properties>
+  </text>
+
+  <text alias="score">
+    <properties>
+      <string>Puntuaketa</string>
+    </properties>
+  </text>
+
+  <text alias="explored-rooms">
+    <properties>
+      <string>%d gelak exploratu dituzu</string>
+    </properties>
+  </text>
+
+  <text alias="liberated-planets">
+    <properties>
+      <string>%d planetak askatu dituzu</string>
+    </properties>
+  </text>
+
+  <text alias="rooms">
+    <properties>
+      <string>gelak</string>
+    </properties>
+  </text>
+
+  <text alias="planets">
+    <properties>
+      <string>planetak</string>
+    </properties>
+  </text>
+
+  <text alias="dummy">
+    <properties>
+      <string>Mutil</string>
+    </properties>
+  </text>
+
+  <text alias="novice">
+    <properties>
+      <string>Hasiberri</string>
+    </properties>
+  </text>
+
+  <text alias="spy">
+    <properties>
+      <string>Zelatari</string>
+    </properties>
+  </text>
+
+  <text alias="master-spy">
+    <properties>
+      <string>Zelatari Maisutza</string>
+    </properties>
+  </text>
+
+  <text alias="hero">
+    <properties>
+      <string>Heroi</string>
+    </properties>
+  </text>
+
+</language>

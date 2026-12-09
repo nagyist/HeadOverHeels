@@ -1,0 +1,182 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<language name="Русский" iso="ru_RU">
+
+     <text alias="yep">
+        <string>да</string>
+     </text>
+     <text alias="nope">
+        <string>нет</string>
+     </text>
+     <text alias="new-game">
+        <string>Новая игра</string>
+     </text>
+     <text alias="blacktooth-empire">
+        <string>Империя Блэктут</string>
+     </text>
+     <text alias="blacktooth">
+        <string>Блэктут</string>
+     </text>
+     <text alias="egyptus">
+        <string>Египтус</string>
+     </text>
+     <text alias="penitentiary">
+        <string>Пенитенциари</string>
+     </text>
+     <text alias="byblos">
+        <string>Библос</string>
+     </text>
+     <text alias="safari">
+        <string>Сафари</string>
+     </text>
+     <text alias="load-old-game">
+        <string>Предыдущая игра</string>
+     </text>
+     <text alias="free-slot">
+        <string>свободно</string>
+     </text>
+     <text alias="options-menu">
+        <string>Опции</string>
+     </text>
+     <text alias="keys-menu">
+        <string>Выбрать клавиши</string>
+     </text>
+     <text alias="movenorth">
+        <string>на север</string>
+     </text>
+     <text alias="movesouth">
+        <string>на юг</string>
+     </text>
+     <text alias="moveeast">
+        <string>на восток</string>
+     </text>
+     <text alias="movewest">
+        <string>на запад</string>
+     </text>
+     <text alias="take">
+        <string>взять или положить</string>
+     </text>
+     <text alias="jump">
+        <string>прыгнуть</string>
+     </text>
+     <text alias="doughnut">
+        <string>выпустить пончик</string>
+     </text>
+     <text alias="takeandjump">
+        <string>взять и прыгнуть</string>
+     </text>
+     <text alias="swap">
+        <string>поменять персонажа</string>
+     </text>
+     <text alias="pause">
+        <string>пауза</string>
+     </text>
+     <text alias="automap">
+        <string>показать карту</string>
+     </text>
+     <text alias="video-menu">
+        <string>Параметры графики</string>
+     </text>
+     <text alias="screen-size">
+        <string>размеры экрана</string>
+     </text>
+     <text alias="full-screen">
+        <string>во весь экран</string>
+     </text>
+     <text alias="draw-shadows">
+        <string>рисовать тени</string>
+     </text>
+     <text alias="draw-decor">
+        <string>рисовать декорации</string>
+     </text>
+     <text alias="show-miniatures">
+        <string>рисовать миниатюры</string>
+     </text>
+     <text alias="center-camera-on">
+        <string>центрировать на</string>
+     </text>
+     <text alias="room">
+        <string>комнате</string>
+     </text>
+     <text alias="character">
+        <string>персонаже</string>
+     </text>
+     <text alias="graphic-set">
+        <string>выбрать набор графики</string>
+     </text>
+     <text alias="audio-menu">
+        <string>Параметры звука</string>
+     </text>
+     <text alias="soundfx">
+        <string>громкость эффектов</string>
+     </text>
+     <text alias="music">
+        <string>громкость музыки</string>
+     </text>
+     <text alias="play-room-melodies">
+        <string>играть мелодии комнат</string>
+     </text>
+     <text alias="language-menu">
+        <string>Выбрать язык</string>
+     </text>
+     <text alias="show-credits">
+        <string>Титры</string>
+     </text>
+     <text alias="exit-game">
+        <string>Выход</string>
+     </text>
+     <text alias="confirm-quit">
+        <string font="big" color="cyan">нажмите Escape для выхода из игры</string>
+     </text>
+     <text alias="confirm-resume">
+        <string font="big" color="yellow">или другую клавишу для продолжения</string>
+     </text>
+     <text alias="save-game">
+        <string font="big" color="cyan">Рыба Реинкарнации</string>
+        <string font="big" color="orange">даёт шанс</string>
+        <string font="big" color="cycling">сохранить игру</string>
+        <string font="big" color="orange">коснувшись пробела (space)</string>
+     </text>
+     <text alias="score">
+        <string>счёт игры</string>
+     </text>
+     <text alias="explored-rooms">
+        <string>исследованных комнат %d</string>
+     </text>
+     <text alias="liberated-planets">
+        <string>освобождённых планет %d</string>
+     </text>
+     <text alias="rooms">
+        <string>комнат</string>
+     </text>
+     <text alias="planets">
+        <string>планет</string>
+     </text>
+     <text alias="dummy">
+        <string>глупышка</string>
+     </text>
+     <text alias="novice">
+        <string>новичок</string>
+     </text>
+     <text alias="spy">
+        <string>шпион</string>
+     </text>
+     <text alias="master-spy">
+        <string>мастер шпион</string>
+     </text>
+     <text alias="hero">
+        <string>герой</string>
+     </text>
+     <text alias="liberator">
+        <string>освободитель</string>
+     </text>
+     <text alias="final-text">
+        <string font="big" color="multicolor">Люди восхваляют тебя !</string>
+        <string></string>
+        <string color="white">Вот так, мой дорогой друг,</string>
+        <string color="cyan">два наших героя положили конец</string>
+        <string color="orange">тирании Императора Блэктут,</string>
+        <string color="yellow">раз и навсегда.</string>
+     </text>
+
+</language>

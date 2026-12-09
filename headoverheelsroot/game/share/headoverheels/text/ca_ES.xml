@@ -1,0 +1,284 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<language iso="ca_ES" name="Català">
+
+  <text alias="yep">
+    <properties>
+      <string>sí</string>
+    </properties>
+  </text>
+
+  <text alias="nope">
+    <properties>
+      <string>no</string>
+    </properties>
+  </text>
+
+  <text alias="new-game">
+    <properties>
+      <string>Nou joc</string>
+    </properties>
+  </text>
+
+  <text alias="blacktooth-empire">
+    <properties>
+      <string>L'Imperi Blacktooth</string>
+    </properties>
+  </text>
+
+  <text alias="blacktooth">
+    <properties>
+      <string>Blacktooth</string>
+    </properties>
+  </text>
+
+  <text alias="egyptus">
+    <properties>
+      <string>Egyptus</string>
+    </properties>
+  </text>
+
+  <text alias="penitentiary">
+    <properties>
+      <string>Penitentiary</string>
+    </properties>
+  </text>
+
+  <text alias="byblos">
+    <properties>
+      <string>Byblos</string>
+    </properties>
+  </text>
+
+  <text alias="safari">
+    <properties>
+      <string>Safari</string>
+    </properties>
+  </text>
+
+  <text alias="load-old-game">
+    <properties>
+      <string>Carregar joc</string>
+    </properties>
+  </text>
+
+  <text alias="keys-menu">
+    <properties>
+      <string>Teclat</string>
+    </properties>
+  </text>
+
+  <text alias="movenorth">
+    <properties>
+      <string>Esquerra</string>
+    </properties>
+  </text>
+
+  <text alias="movesouth">
+    <properties>
+      <string>Dreta</string>
+    </properties>
+  </text>
+
+  <text alias="moveeast">
+    <properties>
+      <string>Amunt</string>
+    </properties>
+  </text>
+
+  <text alias="movewest">
+    <properties>
+      <string>Avall</string>
+    </properties>
+  </text>
+
+  <text alias="take">
+    <properties>
+      <string>Agafar/deixar</string>
+    </properties>
+  </text>
+
+  <text alias="jump">
+    <properties>
+      <string>Saltar</string>
+    </properties>
+  </text>
+
+  <text alias="doughnut">
+    <properties>
+      <string>Disparar</string>
+    </properties>
+  </text>
+
+  <text alias="takeandjump">
+    <properties>
+      <string>Agafar+Saltar</string>
+    </properties>
+  </text>
+
+  <text alias="swap">
+    <properties>
+      <string>Canvi</string>
+    </properties>
+  </text>
+
+  <text alias="pause">
+    <properties>
+      <string>Detenir</string>
+    </properties>
+  </text>
+
+  <text alias="confirm-quit">
+    <properties font="big" color="cyan">
+      <string>Prem Escape per a abandonar</string>
+    </properties>
+  </text>
+
+  <text alias="confirm-resume">
+    <properties font="big" color="yellow">
+      <string>Prem altra tecla per a continuar</string>
+    </properties>
+  </text>
+
+  <text alias="video-menu">
+    <properties>
+      <string>Video</string>
+    </properties>
+  </text>
+
+  <text alias="full-screen">
+    <properties>
+      <string>Pantalla sencera</string>
+    </properties>
+  </text>
+
+  <text alias="draw-shadows">
+    <properties>
+      <string>Dibuixa ombres</string>
+    </properties>
+  </text>
+
+  <text alias="draw-decor">
+    <properties>
+      <string>Dibuixa fons</string>
+    </properties>
+  </text>
+
+  <text alias="graphic-set">
+    <properties>
+      <string>Tria conjunt de gràfics</string>
+    </properties>
+  </text>
+
+  <text alias="audio-menu">
+    <properties>
+      <string>So</string>
+    </properties>
+  </text>
+
+  <text alias="soundfx">
+    <properties>
+      <string>Efectes sonors</string>
+    </properties>
+  </text>
+
+  <text alias="music">
+    <properties>
+      <string>Música</string>
+    </properties>
+  </text>
+
+  <text alias="play-room-melodies">
+  <properties>
+      <string>Música en entrar a sala</string>
+    </properties>
+  </text>
+
+  <text alias="show-credits">
+    <properties>
+      <string>Crèdits</string>
+    </properties>
+  </text>
+
+  <text alias="exit-game">
+    <properties>
+      <string>Sortir</string>
+    </properties>
+  </text>
+
+  <text alias="save-game">
+    <properties font="big" color="orange">
+      <string>Gràcies al peix de la reencarnació</string>
+    </properties>
+    <properties font="big" color="orange">
+      <string>pots gravar el joc prement SPACE</string>
+    </properties>
+  </text>
+
+  <text alias="free-slot">
+    <properties>
+      <string>Disponible</string>
+    </properties>
+  </text>
+
+  <text alias="score">
+    <properties>
+      <string>Puntuació</string>
+    </properties>
+  </text>
+
+  <text alias="explored-rooms">
+    <properties>
+      <string>Has explorat %d sales</string>
+    </properties>
+  </text>
+
+  <text alias="liberated-planets">
+    <properties>
+      <string>Has alliberat %d planetes</string>
+    </properties>
+  </text>
+
+  <text alias="rooms">
+    <properties>
+      <string>sales</string>
+    </properties>
+  </text>
+
+  <text alias="planets">
+    <properties>
+      <string>planetes</string>
+    </properties>
+  </text>
+
+  <text alias="dummy">
+    <properties>
+      <string>Aprenent</string>
+    </properties>
+  </text>
+
+  <text alias="novice">
+    <properties>
+      <string>Principiant</string>
+    </properties>
+  </text>
+
+  <text alias="spy">
+    <properties>
+      <string>Espia</string>
+    </properties>
+  </text>
+
+  <text alias="master-spy">
+    <properties>
+      <string>Mestre Espia</string>
+    </properties>
+  </text>
+
+  <text alias="hero">
+    <properties>
+      <string>Heroi</string>
+    </properties>
+  </text>
+
+</language>

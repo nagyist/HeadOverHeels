@@ -1,0 +1,239 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<language iso="hr_HR" name="Hrvatski">
+
+  <text alias="new-game">
+    <properties>
+      <string>Nova igra</string>
+    </properties>
+  </text>
+
+  <text alias="blacktooth-empire">
+    <properties>
+      <string>Carstvo Blacktooth</string>
+    </properties>
+  </text>
+
+  <text alias="blacktooth">
+    <properties>
+      <string>Blacktooth</string>
+    </properties>
+  </text>
+
+  <text alias="egyptus">
+    <properties>
+      <string>Egyptus</string>
+    </properties>
+  </text>
+
+  <text alias="penitentiary">
+    <properties>
+      <string>Penitentiary</string>
+    </properties>
+  </text>
+
+  <text alias="byblos">
+    <properties>
+      <string>Byblos</string>
+    </properties>
+  </text>
+
+  <text alias="safari">
+    <properties>
+      <string>Safari</string>
+    </properties>
+  </text>
+
+  <text alias="load-old-game">
+    <properties>
+      <string>Učitaj igru</string>
+    </properties>
+  </text>
+
+  <text alias="keys-menu">
+    <properties>
+      <string>Tipkovnica</string>
+    </properties>
+  </text>
+
+  <text alias="movenorth">
+    <properties>
+      <string>Lijevo</string>
+    </properties>
+  </text>
+
+  <text alias="movesouth">
+    <properties>
+      <string>Desno</string>
+    </properties>
+  </text>
+
+  <text alias="moveeast">
+    <properties>
+      <string>Gore</string>
+    </properties>
+  </text>
+
+  <text alias="movewest">
+    <properties>
+      <string>Dolje</string>
+    </properties>
+  </text>
+
+  <text alias="take">
+    <properties>
+      <string>Nosi</string>
+    </properties>
+  </text>
+
+  <text alias="jump">
+    <properties>
+      <string>Skok</string>
+    </properties>
+  </text>
+
+  <text alias="doughnut">
+    <properties>
+      <string>Pucaj</string>
+    </properties>
+  </text>
+
+  <text alias="takeandjump">
+    <properties>
+      <string>Nosi+Skok</string>
+    </properties>
+  </text>
+
+  <text alias="swap">
+    <properties>
+      <string>Prebaci</string>
+    </properties>
+  </text>
+
+  <text alias="pause">
+    <properties>
+      <string>Pauza</string>
+    </properties>
+  </text>
+
+  <text alias="confirm-quit">
+    <properties font="big" color="cyan">
+      <string>Pritisni Escape za izlaz iz igre</string>
+    </properties>
+  </text>
+
+  <text alias="confirm-resume">
+    <properties font="big" color="yellow">
+      <string>Pritisni neku od ostalih tipki</string>
+    </properties>
+    <properties font="big" color="yellow">
+      <string>za ponovni pocetak</string>
+    </properties>
+  </text>
+
+  <text alias="audio-menu">
+    <properties>
+      <string>Audio</string>
+    </properties>
+  </text>
+
+  <text alias="soundfx">
+    <properties>
+      <string>Zvučni efekti</string>
+    </properties>
+  </text>
+
+  <text alias="music">
+    <properties>
+      <string>Muzika</string>
+    </properties>
+  </text>
+
+  <text alias="show-credits">
+    <properties>
+      <string>Autori</string>
+    </properties>
+  </text>
+
+  <text alias="exit-game">
+    <properties>
+      <string>Izlazak</string>
+    </properties>
+  </text>
+
+  <text alias="save-game">
+    <properties font="big" color="orange">
+      <string>Reinkarnacijska Riba ti daje šansu</string>
+    </properties>
+    <properties font="big" color="orange">
+      <string>snimanja igre pritiskom na SPACE</string>
+    </properties>
+  </text>
+
+  <text alias="free-slot">
+    <properties>
+      <string>Dostupan</string>
+    </properties>
+  </text>
+
+  <text alias="score">
+    <properties>
+      <string>Bodovi</string>
+    </properties>
+  </text>
+
+  <text alias="explored-rooms">
+    <properties>
+      <string>Istraženo %d soba</string>
+    </properties>
+  </text>
+
+  <text alias="liberated-planets">
+    <properties>
+      <string>Oslobođeno %d planeta</string>
+    </properties>
+  </text>
+
+  <text alias="rooms">
+    <properties>
+      <string>soba</string>
+    </properties>
+  </text>
+
+  <text alias="planets">
+    <properties>
+      <string>planeta</string>
+    </properties>
+  </text>
+
+  <text alias="dummy">
+    <properties>
+      <string>Spavač</string>
+    </properties>
+  </text>
+
+  <text alias="novice">
+    <properties>
+      <string>Novak</string>
+    </properties>
+  </text>
+
+  <text alias="spy">
+    <properties>
+      <string>Špijun</string>
+    </properties>
+  </text>
+
+  <text alias="master-spy">
+    <properties>
+      <string>Viši špijun</string>
+    </properties>
+  </text>
+
+  <text alias="hero">
+    <properties>
+      <string>Heroj</string>
+    </properties>
+  </text>
+
+</language>

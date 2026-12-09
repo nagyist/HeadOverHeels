@@ -1,0 +1,26 @@
+[configuration]
+
+entry_symbol = "headoverheels_library_init"
+compatibility_minimum = 4.1
+
+[libraries]
+
+macos.debug.arm64 = "res://bin/libgodot_headoverheels.macos.debug.arm64.dylib"
+macos.release.arm64 = "res://bin/libgodot_headoverheels.macos.release.arm64.dylib"
+
+linux.debug.x86_64 = "res://bin/libgodot_headoverheels.linux.debug.x86_64.so"
+linux.release.x86_64 = "res://bin/libgodot_headoverheels.linux.release.x86_64.so"
+
+windows.debug.x86_64 = "res://bin/libgodot_headoverheels.windows.debug.x86_64.dll"
+windows.release.x86_64 = "res://bin/libgodot_headoverheels.windows.release.x86_64.dll"
+
+[dependencies]
+
+macos.debug.arm64 = []
+macos.release.arm64 = []
+
+linux.debug.x86_64 = []
+linux.release.x86_64 = []
+
+windows.debug.x86_64 = []
+windows.release.x86_64 = []

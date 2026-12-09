@@ -1,0 +1,236 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<language name="Bable" iso="ast_ES">
+
+  <text alias="new-game">
+    <properties>
+      <string>Xuegu nueu</string>
+    </properties>
+  </text>
+
+  <text alias="blacktooth-empire">
+    <properties>
+      <string>L'Imperiu Blacktooth</string>
+    </properties>
+  </text>
+
+  <text alias="blacktooth">
+    <properties>
+      <string>Blacktooth</string>
+    </properties>
+  </text>
+
+  <text alias="egyptus">
+    <properties>
+      <string>Egyptus</string>
+    </properties>
+  </text>
+
+  <text alias="penitentiary">
+    <properties>
+      <string>Penitentiary</string>
+    </properties>
+  </text>
+
+  <text alias="byblos">
+    <properties>
+      <string>Byblos</string>
+    </properties>
+  </text>
+
+  <text alias="safari">
+    <properties>
+      <string>Safari</string>
+    </properties>
+  </text>
+
+  <text alias="load-old-game">
+    <properties>
+      <string>Carga un xuegu</string>
+    </properties>
+  </text>
+
+  <text alias="keys-menu">
+    <properties>
+      <string>Tecláu</string>
+    </properties>
+  </text>
+
+  <text alias="movenorth">
+    <properties>
+      <string>Izquierda</string>
+    </properties>
+  </text>
+
+  <text alias="movesouth">
+    <properties>
+      <string>Drecha</string>
+    </properties>
+  </text>
+
+  <text alias="moveeast">
+    <properties>
+      <string>P'Arriba</string>
+    </properties>
+  </text>
+
+  <text alias="movewest">
+    <properties>
+      <string>P'Abajo</string>
+    </properties>
+  </text>
+
+  <text alias="take">
+    <properties>
+      <string>Coyer/Dexar</string>
+    </properties>
+  </text>
+
+  <text alias="jump">
+    <properties>
+      <string>Brincar</string>
+    </properties>
+  </text>
+
+  <text alias="doughnut">
+    <properties>
+      <string>Escopetiar</string>
+    </properties>
+  </text>
+
+  <text alias="takeandjump">
+    <properties>
+      <string>Coyer+Brincar</string>
+    </properties>
+  </text>
+
+  <text alias="swap">
+    <properties>
+      <string>Camudar</string>
+    </properties>
+  </text>
+
+  <text alias="pause">
+    <properties>
+      <string>Parar</string>
+    </properties>
+  </text>
+
+  <text alias="confirm-quit">
+    <properties font="big" color="cyan">
+      <string>Apierta Escape pa anoxar la partía</string>
+    </properties>
+  </text>
+
+  <text alias="confirm-resume">
+    <properties font="big" color="yellow">
+      <string>Apierta otra tecla pa tornar</string>
+    </properties>
+  </text>
+
+  <text alias="audio-menu">
+    <properties>
+      <string>Soníu</string>
+    </properties>
+  </text>
+
+  <text alias="soundfx">
+    <properties>
+      <string>Efeutos de soníu</string>
+    </properties>
+  </text>
+
+  <text alias="music">
+    <properties>
+      <string>Música</string>
+    </properties>
+  </text>
+
+  <text alias="show-credits">
+    <properties>
+      <string>Créitos</string>
+    </properties>
+  </text>
+
+  <text alias="exit-game">
+    <properties>
+      <string>Tornar</string>
+    </properties>
+  </text>
+
+  <text alias="save-game">
+    <properties font="big" color="orange">
+      <string>El pexe la Reencarnación date la</string>
+    </properties>
+    <properties font="big" color="orange">
+      <string>oportunidá de grabar fincando SPACE</string>
+    </properties>
+  </text>
+
+  <text alias="free-slot">
+    <properties>
+      <string>Desempetráu</string>
+    </properties>
+  </text>
+
+  <text alias="score">
+    <properties>
+      <string>Puntuación</string>
+    </properties>
+  </text>
+
+  <text alias="explored-rooms">
+    <properties>
+      <string>Visti %d sales</string>
+    </properties>
+  </text>
+
+  <text alias="liberated-planets">
+    <properties>
+      <string>Lliberásti %d planetes</string>
+    </properties>
+  </text>
+
+  <text alias="rooms">
+    <properties>
+      <string>sales</string>
+    </properties>
+  </text>
+
+  <text alias="planets">
+    <properties>
+      <string>planetes</string>
+    </properties>
+  </text>
+
+  <text alias="dummy">
+    <properties>
+      <string>Discípulu</string>
+    </properties>
+  </text>
+
+  <text alias="novice">
+    <properties>
+      <string>Principiante</string>
+    </properties>
+  </text>
+
+  <text alias="spy">
+    <properties>
+      <string>Espía</string>
+    </properties>
+  </text>
+
+  <text alias="master-spy">
+    <properties>
+      <string>Mayestru Espía</string>
+    </properties>
+  </text>
+
+  <text alias="hero">
+    <properties>
+      <string>Héroe</string>
+    </properties>
+  </text>
+
+</language>

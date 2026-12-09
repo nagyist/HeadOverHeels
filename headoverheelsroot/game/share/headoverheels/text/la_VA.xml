@@ -1,0 +1,242 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<language name="Latin" iso="la_VA">
+
+  <text alias="new-game">
+    <properties>
+      <string>Novus ludus</string>
+    </properties>
+  </text>
+
+  <text alias="blacktooth-empire">
+    <properties>
+      <string>Blacktoothis imperium</string>
+    </properties>
+  </text>
+
+  <text alias="blacktooth">
+    <properties>
+      <string>Blacktooth</string>
+    </properties>
+  </text>
+
+  <text alias="egyptus">
+    <properties>
+      <string>Egyptus</string>
+    </properties>
+  </text>
+
+  <text alias="penitentiary">
+    <properties>
+      <string>Penitentiary</string>
+    </properties>
+  </text>
+
+  <text alias="byblos">
+    <properties>
+      <string>Byblos</string>
+    </properties>
+  </text>
+
+  <text alias="safari">
+    <properties>
+      <string>Safari</string>
+    </properties>
+  </text>
+
+  <text alias="load-old-game">
+    <properties>
+      <string>Ludum onerare</string>
+    </properties>
+  </text>
+
+  <text alias="keys-menu">
+    <properties>
+      <string>Tegulae</string>
+    </properties>
+  </text>
+
+  <text alias="movenorth">
+    <properties>
+      <string>Sinistra</string>
+    </properties>
+  </text>
+
+  <text alias="movesouth">
+    <properties>
+      <string>Dextera</string>
+    </properties>
+  </text>
+
+  <text alias="moveeast">
+    <properties>
+      <string>Supra</string>
+    </properties>
+  </text>
+
+  <text alias="movewest">
+    <properties>
+      <string>Infra</string>
+    </properties>
+  </text>
+
+  <text alias="take">
+    <properties>
+      <string>Capere</string>
+    </properties>
+  </text>
+
+  <text alias="jump">
+    <properties>
+      <string>Salire</string>
+    </properties>
+  </text>
+
+  <text alias="doughnut">
+    <properties>
+      <string>Iacere</string>
+    </properties>
+  </text>
+
+  <text alias="takeandjump">
+    <properties>
+      <string>Capere+Salire</string>
+    </properties>
+  </text>
+
+  <text alias="swap">
+    <properties>
+      <string>Mutare</string>
+    </properties>
+  </text>
+
+  <text alias="pause">
+    <properties>
+      <string>Detinere</string>
+    </properties>
+  </text>
+
+  <text alias="confirm-quit">
+    <properties font="big" color="cyan">
+      <string>Pelle Escape ad adnotationem</string>
+    </properties>
+    <properties font="big" color="cyan">
+      <string>deserendam</string>
+    </properties>
+  </text>
+
+  <text alias="confirm-resume">
+    <properties font="big" color="yellow">
+      <string>Pelle alteram tegulam ad</string>
+    </properties>
+    <properties font="big" color="yellow">
+      <string>ludum redendum</string>
+    </properties>
+  </text>
+
+  <text alias="audio-menu">
+    <properties>
+      <string>Audio</string>
+    </properties>
+  </text>
+
+  <text alias="soundfx">
+    <properties>
+      <string>Resonantes modi</string>
+    </properties>
+  </text>
+
+  <text alias="music">
+    <properties>
+      <string>Musica</string>
+    </properties>
+  </text>
+
+  <text alias="show-credits">
+    <properties>
+      <string>Auctores</string>
+    </properties>
+  </text>
+
+  <text alias="exit-game">
+    <properties>
+      <string>Exire</string>
+    </properties>
+  </text>
+
+  <text alias="save-game">
+    <properties font="big" color="orange">
+      <string>Humanam carnem induens piscis tibi</string>
+    </properties>
+    <properties font="big" color="orange">
+      <string>dat ludum onerare te pulsando SPACE</string>
+    </properties>
+  </text>
+
+  <text alias="free-slot">
+    <properties>
+      <string>Lacuna</string>
+    </properties>
+  </text>
+
+  <text alias="score">
+    <properties>
+      <string>Triumphalis hominis puncta</string>
+    </properties>
+  </text>
+
+  <text alias="explored-rooms">
+    <properties>
+      <string>%d aulas exploravisti</string>
+    </properties>
+  </text>
+
+  <text alias="liberated-planets">
+    <properties>
+      <string>%d planetas liberavisti</string>
+    </properties>
+  </text>
+
+  <text alias="rooms">
+    <properties>
+      <string>aulas</string>
+    </properties>
+  </text>
+
+  <text alias="planets">
+    <properties>
+      <string>planetas</string>
+    </properties>
+  </text>
+
+  <text alias="dummy">
+    <properties>
+      <string>Discipulus</string>
+    </properties>
+  </text>
+
+  <text alias="novice">
+    <properties>
+      <string>Incipiens discipulus</string>
+    </properties>
+  </text>
+
+  <text alias="spy">
+    <properties>
+      <string>Explorator</string>
+    </properties>
+  </text>
+
+  <text alias="master-spy">
+    <properties>
+      <string>Exploratoris magister</string>
+    </properties>
+  </text>
+
+  <text alias="hero">
+    <properties>
+      <string>Heros</string>
+    </properties>
+  </text>
+
+</language>

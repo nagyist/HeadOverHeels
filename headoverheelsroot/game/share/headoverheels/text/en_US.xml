@@ -1,0 +1,185 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<language name="English">
+
+     <text alias="yep">
+        <string>yes</string>
+     </text>
+     <text alias="nope">
+        <string>no</string>
+     </text>
+     <text alias="new-game">
+        <string>New game</string>
+     </text>
+     <text alias="blacktooth-empire">
+        <string>The Blacktooth Empire</string>
+     </text>
+     <text alias="blacktooth">
+        <string>Blacktooth</string>
+     </text>
+     <text alias="egyptus">
+        <string>Egyptus</string>
+     </text>
+     <text alias="penitentiary">
+        <string>Penitentiary</string>
+     </text>
+     <text alias="byblos">
+        <string>Byblos</string>
+     </text>
+     <text alias="safari">
+        <string>Safari</string>
+     </text>
+     <text alias="load-old-game">
+        <string>Old game</string>
+     </text>
+     <text alias="free-slot">
+        <string>Free</string>
+     </text>
+     <text alias="options-menu">
+        <string>Options</string>
+     </text>
+     <text alias="keys-menu">
+        <string>Select the keys</string>
+     </text>
+     <text alias="movenorth">
+        <string>Move North</string>
+     </text>
+     <text alias="movesouth">
+        <string>Move South</string>
+     </text>
+     <text alias="moveeast">
+        <string>Move East</string>
+     </text>
+     <text alias="movewest">
+        <string>Move West</string>
+     </text>
+     <text alias="take">
+        <string>Take or Drop</string>
+     </text>
+     <text alias="jump">
+        <string>Jump</string>
+     </text>
+     <text alias="doughnut">
+        <string>Fire Doughnut</string>
+     </text>
+     <text alias="takeandjump">
+        <string>Take & Jump</string>
+     </text>
+     <text alias="swap">
+        <string>Swop</string>
+     </text>
+     <text alias="pause">
+        <string>Pause</string>
+     </text>
+     <text alias="automap">
+        <string>View Map</string>
+     </text>
+     <text alias="video-menu">
+        <string>Adjust the graphics</string>
+     </text>
+     <text alias="screen-size">
+        <string>Size of screen</string>
+     </text>
+     <text alias="custom-size">
+        <string>Custom size</string>
+     </text>
+     <text alias="full-screen">
+        <string>In full screen</string>
+     </text>
+     <text alias="draw-shadows">
+        <string>Draw shadows</string>
+     </text>
+     <text alias="draw-decor">
+        <string>Draw scenery decor</string>
+     </text>
+     <text alias="show-miniatures">
+        <string>Show miniatures of rooms</string>
+     </text>
+     <text alias="center-camera-on">
+        <string>Center the camera on</string>
+     </text>
+     <text alias="room">
+        <string>room</string>
+     </text>
+     <text alias="character">
+        <string>dude</string>
+     </text>
+     <text alias="graphic-set">
+        <string>Choose the set of graphics</string>
+     </text>
+     <text alias="audio-menu">
+        <string>Adjust the sound</string>
+     </text>
+     <text alias="soundfx">
+        <string>Volume of effects</string>
+     </text>
+     <text alias="music">
+        <string>Volume of music</string>
+     </text>
+     <text alias="play-room-melodies">
+        <string>Play the room tunes</string>
+     </text>
+     <text alias="language-menu">
+        <string>Choose the language</string>
+     </text>
+     <text alias="show-credits">
+        <string>Credits</string>
+     </text>
+     <text alias="exit-game">
+        <string>Exit</string>
+     </text>
+     <text alias="confirm-quit">
+        <string font="big" color="cyan">Use Escape key to quit the game</string>
+     </text>
+     <text alias="confirm-resume">
+        <string font="big" color="yellow">and another key to resume</string>
+     </text>
+     <text alias="save-game">
+        <string font="big" color="cyan">The Reincarnation Fish</string>
+        <string font="big" color="orange">gives a chance</string>
+        <string font="big" color="cycling">to save the game</string>
+        <string font="big" color="orange">by touching Space</string>
+     </text>
+     <text alias="score">
+        <string>Score</string>
+     </text>
+     <text alias="explored-rooms">
+        <string>Explored %d rooms</string>
+     </text>
+     <text alias="liberated-planets">
+        <string>Liberated %d planets</string>
+     </text>
+     <text alias="rooms">
+        <string>rooms</string>
+     </text>
+     <text alias="planets">
+        <string>planets</string>
+     </text>
+     <text alias="dummy">
+        <string>Dummy</string>
+     </text>
+     <text alias="novice">
+        <string>Novice</string>
+     </text>
+     <text alias="spy">
+        <string>Spy</string>
+     </text>
+     <text alias="master-spy">
+        <string>Master Spy</string>
+     </text>
+     <text alias="hero">
+        <string>Hero</string>
+     </text>
+     <text alias="liberator">
+        <string>Liberator</string>
+     </text>
+     <text alias="final-text">
+        <string font="big" color="multicolor">The people praise you !</string>
+        <string></string>
+        <string color="white">This way, my dear friend,</string>
+        <string color="cyan">our two heroes put an end to the</string>
+        <string color="orange">Blacktooth Emperor’s tyranny,</string>
+        <string color="yellow">once and for all.</string>
+     </text>
+
+</language>

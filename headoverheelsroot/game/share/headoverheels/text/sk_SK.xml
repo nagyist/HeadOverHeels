@@ -1,0 +1,236 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<language name="Slovenčina" iso="sk_SK">
+
+  <text alias="new-game">
+    <properties>
+      <string>Nová hra</string>
+    </properties>
+  </text>
+
+  <text alias="blacktooth-empire">
+    <properties>
+      <string>Ríša Blacktooth</string>
+    </properties>
+  </text>
+
+  <text alias="blacktooth">
+    <properties>
+      <string>Blacktooth</string>
+    </properties>
+  </text>
+
+  <text alias="egyptus">
+    <properties>
+      <string>Egyptus</string>
+    </properties>
+  </text>
+
+  <text alias="penitentiary">
+    <properties>
+      <string>Penitentiary</string>
+    </properties>
+  </text>
+
+  <text alias="byblos">
+    <properties>
+      <string>Byblos</string>
+    </properties>
+  </text>
+
+  <text alias="safari">
+    <properties>
+      <string>Safari</string>
+    </properties>
+  </text>
+
+  <text alias="load-old-game">
+    <properties>
+      <string>Načítaj hru</string>
+    </properties>
+  </text>
+
+  <text alias="keys-menu">
+    <properties>
+      <string>Klávesnica</string>
+    </properties>
+  </text>
+
+  <text alias="movenorth">
+    <properties>
+      <string>Vľavo</string>
+    </properties>
+  </text>
+
+  <text alias="movesouth">
+    <properties>
+      <string>Vpravo</string>
+    </properties>
+  </text>
+
+  <text alias="moveeast">
+    <properties>
+      <string>Nahor</string>
+    </properties>
+  </text>
+
+  <text alias="movewest">
+    <properties>
+      <string>Nadol</string>
+    </properties>
+  </text>
+
+  <text alias="take">
+    <properties>
+      <string>Nes</string>
+    </properties>
+  </text>
+
+  <text alias="jump">
+    <properties>
+      <string>Skoč</string>
+    </properties>
+  </text>
+
+  <text alias="doughnut">
+    <properties>
+      <string>Strieľaj</string>
+    </properties>
+  </text>
+
+  <text alias="takeandjump">
+    <properties>
+      <string>Nes+Skoč</string>
+    </properties>
+  </text>
+
+  <text alias="swap">
+    <properties>
+      <string>Vymeň</string>
+    </properties>
+  </text>
+
+  <text alias="pause">
+    <properties>
+      <string>Pauza</string>
+    </properties>
+  </text>
+
+  <text alias="confirm-quit">
+    <properties font="big" color="cyan">
+      <string>Stlačním Escape ukonči hru</string>
+    </properties>
+  </text>
+
+  <text alias="confirm-resume">
+    <properties font="big" color="yellow">
+      <string>Stlačením inej klávesy obnov hru</string>
+    </properties>
+  </text>
+
+  <text alias="audio-menu">
+    <properties>
+      <string>Audio</string>
+    </properties>
+  </text>
+
+  <text alias="soundfx">
+    <properties>
+      <string>Zvukové efekty</string>
+    </properties>
+  </text>
+
+  <text alias="music">
+    <properties>
+      <string>Hudba</string>
+    </properties>
+  </text>
+
+  <text alias="show-credits">
+    <properties>
+      <string>Poďakovania</string>
+    </properties>
+  </text>
+
+  <text alias="exit-game">
+    <properties>
+      <string>Návrat</string>
+    </properties>
+  </text>
+
+  <text alias="save-game">
+    <properties font="big" color="orange">
+      <string>Ryba znovuzrodenia vám dáva</string>
+    </properties>
+    <properties font="big" color="orange">
+      <string>možnosť uchovať hru stlačením SPACE</string>
+    </properties>
+  </text>
+
+  <text alias="free-slot">
+    <properties>
+      <string>Dostupné</string>
+    </properties>
+  </text>
+
+  <text alias="score">
+    <properties>
+      <string>Skóre</string>
+    </properties>
+  </text>
+
+  <text alias="explored-rooms">
+    <properties>
+      <string>Navštívených %d miestností</string>
+    </properties>
+  </text>
+
+  <text alias="liberated-planets">
+    <properties>
+      <string>Oslobodených: %d planét</string>
+    </properties>
+  </text>
+
+  <text alias="rooms">
+    <properties>
+      <string>miestností</string>
+    </properties>
+  </text>
+
+  <text alias="planets">
+    <properties>
+      <string>planét</string>
+    </properties>
+  </text>
+
+  <text alias="dummy">
+    <properties>
+      <string>Hlupák</string>
+    </properties>
+  </text>
+
+  <text alias="novice">
+    <properties>
+      <string>Nováčik</string>
+    </properties>
+  </text>
+
+  <text alias="spy">
+    <properties>
+      <string>Špión</string>
+    </properties>
+  </text>
+
+  <text alias="master-spy">
+    <properties>
+      <string>Majster Špión</string>
+    </properties>
+  </text>
+
+  <text alias="hero">
+    <properties>
+      <string>Hrdina</string>
+    </properties>
+  </text>
+
+</language>
